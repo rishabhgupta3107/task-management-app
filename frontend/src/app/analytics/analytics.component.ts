@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, effect } from '@angular/core';
+import { cssColor, reducedMotion } from '../services/fx';
 import { Chart, registerables } from 'chart.js';
 import { TaskService } from '../services/task.service';
 import { ThemeService } from '../services/theme.service';
@@ -67,6 +68,10 @@ export class AnalyticsComponent implements AfterViewInit, OnDestroy {
   }
 
   private css(name: string): string {
+    return cssColor(name);
+  }
+
+  private font(name: string): string {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
@@ -75,7 +80,9 @@ export class AnalyticsComponent implements AfterViewInit, OnDestroy {
     const text = this.css('--text-muted');
     const grid = this.css('--border');
     Chart.defaults.color = text;
-    Chart.defaults.font.family = "'JetBrains Mono', monospace";
+    Chart.defaults.font.family = this.font('--font-mono');
+    Chart.defaults.font.size = 11;
+    Chart.defaults.animation = reducedMotion() ? false : { duration: 900, easing: 'easeOutQuart' };
 
     const count = (s: string) => this.tasks.filter((t) => t.status === s).length;
     const prio = (p: string) => this.tasks.filter((t) => t.priority === p).length;
@@ -100,8 +107,8 @@ export class AnalyticsComponent implements AfterViewInit, OnDestroy {
           ],
         },
         options: {
-          cutout: '68%',
-          plugins: { legend: { position: 'bottom', labels: { padding: 14, boxWidth: 10 } } },
+          cutout: '72%',
+          plugins: { legend: { position: 'bottom', labels: { padding: 16, boxWidth: 8, usePointStyle: true } } },
         },
       })
     );
@@ -116,8 +123,9 @@ export class AnalyticsComponent implements AfterViewInit, OnDestroy {
             {
               data: [prio('LOW'), prio('MEDIUM'), prio('HIGH')],
               backgroundColor: [this.css('--prio-low'), this.css('--prio-medium'), this.css('--prio-high')],
-              borderRadius: 6,
-              barThickness: 44,
+              borderRadius: 8,
+              borderSkipped: false,
+              barThickness: 40,
             },
           ],
         },
@@ -142,25 +150,29 @@ export class AnalyticsComponent implements AfterViewInit, OnDestroy {
             {
               label: 'Created',
               data: created,
-              borderColor: this.css('--accent'),
+              borderColor: this.css('--text-faint'),
               backgroundColor: 'transparent',
+              borderDash: [4, 4],
               tension: 0.35,
               pointRadius: 0,
-              borderWidth: 2,
+              borderWidth: 1.5,
             },
             {
               label: 'Completed',
               data: completed,
-              borderColor: this.css('--status-done'),
-              backgroundColor: 'transparent',
+              borderColor: this.css('--accent'),
+              backgroundColor: this.css('--accent-soft'),
+              fill: 'origin',
               tension: 0.35,
               pointRadius: 0,
-              borderWidth: 2,
+              pointHoverRadius: 4,
+              borderWidth: 2.5,
             },
           ],
         },
         options: {
-          plugins: { legend: { position: 'bottom', labels: { padding: 14, boxWidth: 10 } } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'bottom', labels: { padding: 16, boxWidth: 8, usePointStyle: true } } },
           scales: {
             x: { grid: { display: false } },
             y: { grid: { color: grid }, ticks: { precision: 0 }, beginAtZero: true },

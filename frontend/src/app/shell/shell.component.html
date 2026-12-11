@@ -1,51 +1,88 @@
 <div class="shell" [class.nav-open]="navOpen()">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <a class="brand" routerLink="/app/focus">
-      <span class="brand-mark">◤</span><span class="brand-name">HELM</span>
-    </a>
+  <aside class="sidebar glass" aria-label="Main">
+    <div class="sidebar-head">
+      <app-brand link="/app/focus"></app-brand>
+    </div>
 
     <nav class="nav">
-      <a *ngFor="let item of nav" class="nav-item" [routerLink]="item.path"
-         routerLinkActive="active" (click)="navOpen.set(false)">
-        <mat-icon>{{ item.icon }}</mat-icon>
-        <span class="nav-label">{{ item.label }}</span>
+      <p class="nav-group">Agency</p>
+      <a
+        class="nav-item"
+        [routerLink]="nav[0].path"
+        routerLinkActive="active"
+        (click)="navOpen.set(false)"
+      >
+        <mat-icon aria-hidden="true">{{ nav[0].icon }}</mat-icon>
+        <span class="nav-label">{{ nav[0].label }}</span>
+        <span class="nav-keys mono" aria-hidden="true">{{ nav[0].keys }}</span>
       </a>
-      <a *ngIf="profile()?.canManageTeam" class="nav-item" routerLink="/app/team"
-         routerLinkActive="active" (click)="navOpen.set(false)">
-        <mat-icon>groups</mat-icon>
+      <a
+        *ngIf="profile()?.canManageTeam"
+        class="nav-item"
+        routerLink="/app/team"
+        routerLinkActive="active"
+        (click)="navOpen.set(false)"
+      >
+        <mat-icon aria-hidden="true">groups</mat-icon>
         <span class="nav-label">Team</span>
+      </a>
+
+      <p class="nav-group">Work</p>
+      <a
+        *ngFor="let item of nav.slice(1)"
+        class="nav-item"
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        (click)="navOpen.set(false)"
+      >
+        <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+        <span class="nav-label">{{ item.label }}</span>
+        <span class="nav-keys mono" aria-hidden="true">{{ item.keys }}</span>
       </a>
     </nav>
 
-    <!-- New task lives at the bottom of the sidebar -->
-    <button class="btn btn-primary sidebar-newtask" (click)="newTask(); navOpen.set(false)">
-      <mat-icon>add</mat-icon><span>New task</span>
+    <!-- New task is the most used action: wide, at the bottom, under the thumb and the cursor's resting place. -->
+    <button class="btn btn-primary btn-lg sidebar-newtask" (click)="newTask(); navOpen.set(false)">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      <span>New task</span>
+      <span class="kbd">C</span>
     </button>
   </aside>
 
-  <!-- Main -->
   <div class="main">
-    <header class="topbar">
-      <button class="btn btn-ghost icon-btn menu-btn" (click)="navOpen.set(!navOpen())" aria-label="Menu">
-        <mat-icon>menu</mat-icon>
+    <header class="topbar glass">
+      <button class="btn btn-quiet btn-icon menu-btn" (click)="navOpen.set(!navOpen())" aria-label="Menu" [attr.aria-expanded]="navOpen()">
+        <span class="swap">
+          <mat-icon class="a" [class.is-off]="navOpen()" aria-hidden="true">menu</mat-icon>
+          <mat-icon class="b" [class.is-off]="!(navOpen())" aria-hidden="true">close</mat-icon>
+        </span>
       </button>
-      <div class="cmdk-hint mono" (click)="openPalette()">
-        <mat-icon>bolt</mat-icon> Command
-        <span class="kbd">⌘</span><span class="kbd">K</span>
-      </div>
+
+      <button class="cmdk" type="button" (click)="openPalette()">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <span class="cmdk-label">Search or run a command</span>
+        <span class="cmdk-keys"><span class="kbd">⌘</span><span class="kbd">K</span></span>
+      </button>
+
       <div class="spacer"></div>
+
+      <button class="btn btn-quiet btn-icon shortcuts-btn" type="button" (click)="openShortcuts()" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+        <mat-icon aria-hidden="true">keyboard</mat-icon>
+      </button>
       <app-theme-toggle></app-theme-toggle>
 
-      <!-- My profile lives at the top -->
-      <a class="profile-btn" routerLink="/app/profile" routerLinkActive="active">
-        <app-avatar [username]="profile()?.username || ''" [name]="profile()?.fullName"
-                    [imageUrl]="profile()?.avatarUrl" [size]="30"></app-avatar>
+      <a class="profile-btn" routerLink="/app/profile" routerLinkActive="active" aria-label="Your profile">
+        <app-avatar
+          [username]="profile()?.username || ''"
+          [name]="profile()?.fullName"
+          [imageUrl]="profile()?.avatarUrl"
+          [size]="28"
+        ></app-avatar>
         <span class="profile-btn-name">{{ profile()?.fullName || profile()?.username || 'Profile' }}</span>
       </a>
 
-      <button class="btn btn-ghost icon-btn" (click)="logout()" aria-label="Sign out" title="Sign out">
-        <mat-icon>logout</mat-icon>
+      <button class="btn btn-quiet btn-icon" (click)="logout()" aria-label="Sign out" title="Sign out">
+        <mat-icon aria-hidden="true">logout</mat-icon>
       </button>
     </header>
 
@@ -54,5 +91,5 @@
     </main>
   </div>
 
-  <div class="scrim" (click)="navOpen.set(false)"></div>
+  <div class="scrim" (click)="navOpen.set(false)" aria-hidden="true"></div>
 </div>

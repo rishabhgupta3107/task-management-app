@@ -1,46 +1,198 @@
-:host { display: block; }
-.clients { animation: fade-up var(--dur-3) var(--ease) both; }
-
-.head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
-.eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); }
-.head h1 { font-size: 30px; letter-spacing: -0.03em; color: var(--text); margin-top: 6px; }
-.head .btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
-
-.add { padding: 14px 16px; margin-bottom: 16px; }
-.add-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.in {
-  height: 40px; padding: 0 12px; border-radius: var(--r-md);
-  border: 1px solid var(--border-strong); background: var(--bg-elev-2);
-  color: var(--text); font-family: var(--font-sans); font-size: 14px; outline: none;
+.add-morph {
+  view-transition-name: client-add;
 }
-.in:focus { border-color: var(--accent); }
-.color { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-faint); }
-.color input[type=color] { width: 34px; height: 34px; border: none; background: none; cursor: pointer; }
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding: var(--sp-6);
+}
+.add-title {
+  font-size: var(--t-xl);
+}
+.add-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* Client brand colours are data, so they come in as --sw from the template. */
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--bg-elev);
+  border-radius: 50%;
+  background: var(--sw);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-overshoot), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.swatch:hover {
+  transform: scale(1.1);
+}
+.swatch.on {
+  box-shadow: 0 0 0 2px var(--text);
+  transform: scale(1.1);
+}
+.swatch:focus-visible,
+.swatch:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.swatch.custom {
+  background: conic-gradient(from 0deg, var(--sw), var(--bg-elev), var(--sw));
+  color: var(--text);
+}
+.swatch.custom mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+.swatch.custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.add-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--sp-4);
+}
 .client-card {
-  padding: 18px; cursor: pointer;
-  transition: transform var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+  --brand: var(--accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  animation: pop-in 460ms var(--ease-overshoot) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+  transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
 }
-.client-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
-.cc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+/* The client's own colour, as a thin band along the top. */
+.client-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--brand);
+}
+.client-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--border-strong);
+}
+.cc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .cc-avatar {
-  width: 44px; height: 44px; border-radius: 12px; color: #fff; font-weight: 700;
-  display: inline-flex; align-items: center; justify-content: center; font-size: 15px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--brand);
+  color: var(--accent-ink);
+  font-weight: 600;
 }
-.cc-del { border: none; background: transparent; color: var(--text-faint); cursor: pointer; opacity: 0; display: inline-flex; transition: opacity var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
-.client-card:hover .cc-del { opacity: 1; }
-.cc-del:hover { color: var(--prio-high); }
-.cc-del mat-icon { font-size: 18px; width: 18px; height: 18px; }
-.cc-name { font-size: 16px; color: var(--text); margin-bottom: 4px; }
-.cc-industry { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; }
-.cc-foot { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-faint); }
-.cc-foot mat-icon { font-size: 15px; width: 15px; height: 15px; }
-
-.empty, .loading {
-  grid-column: 1 / -1;
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  padding: 60px; color: var(--text-muted); text-align: center;
+.cc-del {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
 }
-.empty mat-icon { font-size: 40px; width: 40px; height: 40px; color: var(--text-faint); }
-.loading { color: var(--text-faint); }
+.client-card:hover .cc-del,
+.cc-del:focus-visible {
+  opacity: 1;
+}
+.cc-del:hover {
+  color: var(--danger);
+}
+.cc-name {
+  margin-top: var(--sp-4);
+  font-size: var(--t-xl);
+}
+.stretched {
+  color: inherit;
+  text-decoration: none;
+}
+.stretched::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.stretched:focus-visible {
+  outline: none;
+}
+.stretched:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+.cc-industry {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--t-sm);
+}
+.cc-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+.cc-foot mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+.cc-go {
+  margin-left: auto;
+  color: var(--text-faint);
+  transition: transform var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.client-card:hover .cc-go {
+  transform: translateX(3px);
+  color: var(--accent-text);
+}
+.client-skel {
+  height: 172px;
+  border-radius: var(--r-lg);
+}
+.empty app-hairline {
+  width: min(300px, 80%);
+  margin: 0 auto;
+}
+@media (max-width: 640px) {
+  .add-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-card {
+    animation: none;
+    transition: none;
+  }
+}

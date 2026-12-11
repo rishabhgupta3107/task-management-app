@@ -3,6 +3,8 @@ import { TeamService } from '../services/team.service';
 import { UserService } from '../services/user.service';
 import { OrgRole, ORG_ROLES, TeamMember, orgRoleLabel } from '../models/user-profile';
 import { Task } from '../task';
+import { ToastService } from '../services/toast.service';
+import { retrigger } from '../services/fx';
 
 @Component({
   selector: 'app-team',
@@ -27,7 +29,8 @@ export class TeamComponent implements OnInit {
 
   constructor(
     private teamService: TeamService,
-    private userService: UserService
+    private userService: UserService,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -69,29 +72,43 @@ export class TeamComponent implements OnInit {
     this.teamService.addMember(username).subscribe({
       next: () => {
         this.newMember = '';
+        this.toast.show(`${username} joined your team`);
         this.load();
       },
       error: (e) => {
         this.addError =
           e.status === 404
-            ? `No user "${username}" found.`
-            : e.error?.message || 'Could not add member.';
+            ? `No user named ${username}`
+            : e.error?.message || "Couldn't add that member";
+        retrigger(document.querySelector('.add-member'), 'shake', 450);
       },
     });
   }
 
   changeRole(member: TeamMember, role: OrgRole): void {
     this.teamService.updateMember(member.username, { orgRole: role }).subscribe({
-      next: (updated) => this.replace(updated),
-      error: () => this.load(),
+      next: (updated) => {
+        this.replace(updated);
+        this.toast.show(`${member.fullName || member.username} is now ${orgRoleLabel(role)}`);
+      },
+      error: () => {
+        this.toast.show("Couldn't change that role", 'error');
+        this.load();
+      },
     });
   }
 
   changeManager(member: TeamMember, managerUsername: string): void {
     if (managerUsername === member.username) return;
     this.teamService.updateMember(member.username, { managerUsername }).subscribe({
-      next: () => this.load(),
-      error: () => this.load(),
+      next: () => {
+        this.toast.show('Reporting line updated');
+        this.load();
+      },
+      error: () => {
+        this.toast.show("Couldn't change who they report to", 'error');
+        this.load();
+      },
     });
   }
 

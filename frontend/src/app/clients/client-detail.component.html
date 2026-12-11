@@ -1,81 +1,147 @@
-<div class="detail" *ngIf="client">
-  <a class="back mono" routerLink="/app/clients"><mat-icon>arrow_back</mat-icon> Clients</a>
+<div class="page" *ngIf="client; else loadingTpl">
+  <a class="btn btn-quiet back" routerLink="/app/clients"><mat-icon aria-hidden="true">arrow_back</mat-icon>Clients</a>
 
-  <div class="c-head">
-    <span class="c-avatar" [style.background]="client.brandColor || 'var(--accent)'">
-      {{ client.name.charAt(0).toUpperCase() }}
-    </span>
-    <div>
-      <h1>{{ client.name }}</h1>
-      <p class="c-industry">{{ client.industry || '—' }}</p>
+  <header class="c-head" [style.--brand]="client.brandColor || null">
+    <span class="c-avatar" aria-hidden="true">{{ client.name.charAt(0).toUpperCase() }}</span>
+    <div class="c-titles">
+      <h1 class="page-title">{{ client.name }}</h1>
+      <p class="page-sub">{{ client.industry || 'No industry set' }}</p>
     </div>
-  </div>
+    <div class="seg c-tabs" role="tablist" aria-label="Client sections">
+      <button type="button" role="tab" [class.active]="tab === 'dashboards'" [attr.aria-selected]="tab === 'dashboards'" (click)="setTab('dashboards')">
+        <mat-icon aria-hidden="true">dashboard</mat-icon>Dashboards
+      </button>
+      <button type="button" role="tab" [class.active]="tab === 'data'" [attr.aria-selected]="tab === 'data'" (click)="setTab('data')">
+        <mat-icon aria-hidden="true">database</mat-icon>Data
+      </button>
+    </div>
+  </header>
 
-  <div class="tabs">
-    <button [class.active]="tab === 'dashboards'" (click)="tab = 'dashboards'">Dashboards</button>
-    <button [class.active]="tab === 'data'" (click)="tab = 'data'">Data</button>
-  </div>
-
-  <!-- Dashboards tab -->
-  <section *ngIf="tab === 'dashboards'">
-    <div class="new-dash card">
-      <input class="in" [(ngModel)]="newDash.name" placeholder="New dashboard name…" aria-label="Dashboard name">
-      <select class="in" [(ngModel)]="newDash.template" aria-label="Template">
-        <option *ngFor="let t of templates" [value]="t.key">{{ t.label }}</option>
-      </select>
-      <button class="btn btn-primary" (click)="createDashboard()">Create dashboard</button>
+  <!-- Dashboards -->
+  <section class="tab-panel" *ngIf="tab === 'dashboards'" role="tabpanel">
+    <div class="dash-grid" *ngIf="loading">
+      <div class="skeleton dash-skel" *ngFor="let i of [1, 2, 3]"></div>
     </div>
 
-    <div class="dash-grid" *ngIf="!loading">
-      <article class="dash-card card" *ngFor="let d of dashboards" (click)="openDashboard(d)">
+    <div class="dash-grid stage-focus" *ngIf="!loading">
+      <article class="dash-card stage-item" *ngFor="let d of dashboards; let i = index" [style.--i]="i">
         <div class="dc-top">
-          <span class="dc-name">{{ d.name }}</span>
-          <span class="chip" *ngIf="d.shareEnabled"><span class="dot" style="background: var(--status-done)"></span>Live</span>
+          <mat-icon class="dc-icon" aria-hidden="true">insert_chart</mat-icon>
+          <span class="chip live" *ngIf="d.shareEnabled"><span class="dot"></span>Shared</span>
         </div>
-        <span class="dc-tpl mono">{{ d.template }}</span>
-        <span class="dc-widgets mono">{{ d.widgetCount }} widgets</span>
+        <h3 class="dc-name"><a class="stretched" [routerLink]="['/app/dashboards', d.id]">{{ d.name }}</a></h3>
+        <p class="dc-meta">
+          <span>{{ d.template | label }}</span>
+          <span class="num">{{ d.widgetCount }} widgets</span>
+        </p>
       </article>
-      <div class="empty" *ngIf="dashboards.length === 0">
-        <mat-icon>insert_chart</mat-icon>
-        <p>No dashboards yet. Create one from a template above.</p>
-      </div>
+
+      <!-- New dashboard: a tile that grows into the composer -->
+      <button class="dash-new compose-morph" type="button" *ngIf="!composing" (click)="setComposing(true)">
+        <mat-icon aria-hidden="true">add</mat-icon>New dashboard
+      </button>
+      <form class="composer card compose-morph" *ngIf="composing" (ngSubmit)="createDashboard()" (keydown.escape)="setComposing(false)">
+        <label class="field">
+          <span>Name</span>
+          <input id="dash-name" class="in" name="dashName" [(ngModel)]="newDash.name" placeholder="Monthly performance" />
+        </label>
+        <div class="field">
+          <span id="tpl-label">Start from</span>
+          <div class="tpl-grid" role="radiogroup" aria-labelledby="tpl-label">
+            <button
+              type="button"
+              class="tpl"
+              role="radio"
+              *ngFor="let t of templates"
+              [class.on]="newDash.template === t.key"
+              [attr.aria-checked]="newDash.template === t.key"
+              (click)="newDash.template = t.key"
+            >
+              <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>{{ t.key | label }}
+            </button>
+          </div>
+        </div>
+        <div class="composer-actions">
+          <button class="btn btn-quiet" type="button" (click)="setComposing(false)">Cancel</button>
+          <button class="btn btn-primary" type="submit">Create dashboard</button>
+        </div>
+      </form>
     </div>
+
+    <p class="muted none" *ngIf="!loading && dashboards.length === 0 && !composing">
+      No dashboards yet. Start one from a template.
+    </p>
   </section>
 
-  <!-- Data tab -->
-  <section *ngIf="tab === 'data'" class="data">
-    <div class="card data-card">
-      <h3>Add a data point</h3>
+  <!-- Data: in the order you'd use it -->
+  <section class="tab-panel data" *ngIf="tab === 'data'" role="tabpanel">
+    <form class="card data-card" (ngSubmit)="addPoint()">
+      <h2 class="section-title"><mat-icon aria-hidden="true">edit</mat-icon>Add a data point</h2>
       <div class="entry-row">
-        <select class="in" [(ngModel)]="entry.metricKey" aria-label="Metric">
-          <option *ngFor="let k of metricKeys" [value]="k">{{ k }}</option>
-        </select>
-        <input class="in" [(ngModel)]="entry.channel" placeholder="channel (optional)" aria-label="Channel">
-        <input class="in" type="date" [(ngModel)]="entry.date" aria-label="Date">
-        <input class="in" type="number" [(ngModel)]="entry.value" placeholder="value" aria-label="Value">
-        <button class="btn btn-primary" (click)="addPoint()">Add</button>
+        <label class="field">
+          <span>Metric</span>
+          <select class="in" name="metric" [(ngModel)]="entry.metricKey">
+            <option *ngFor="let k of metricKeys" [value]="k">{{ metricLabel(k) }}</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Channel <span class="faint">(optional)</span></span>
+          <input class="in" name="channel" [(ngModel)]="entry.channel" placeholder="google" />
+        </label>
+        <label class="field">
+          <span>Date</span>
+          <input class="in" type="date" name="date" [(ngModel)]="entry.date" />
+        </label>
+        <label class="field">
+          <span>Value</span>
+          <input class="in num" type="number" name="value" [(ngModel)]="entry.value" placeholder="0" />
+        </label>
+        <button class="btn btn-primary entry-add" type="submit"><mat-icon aria-hidden="true">add</mat-icon>Add</button>
       </div>
-    </div>
+    </form>
 
-    <div class="card data-card">
-      <h3>Import CSV</h3>
-      <p class="hint">Columns: <span class="mono">date, metricKey, channel, value</span> (channel optional).</p>
-      <label class="upload">
-        <mat-icon>upload_file</mat-icon> Choose CSV
-        <input type="file" accept=".csv,text/csv" (change)="onCsv($event)" hidden>
-      </label>
-    </div>
+    <div class="card folds">
+      <details class="fold">
+        <summary>
+          <mat-icon aria-hidden="true">upload_file</mat-icon>Import a CSV
+          <mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
+        </summary>
+        <div class="fold-body">
+          <p class="hint">Columns: <span class="mono">date, metricKey, channel, value</span>. Channel can be empty.</p>
+          <label class="btn upload">
+            <mat-icon aria-hidden="true">upload</mat-icon>Choose CSV
+            <input type="file" accept=".csv,text/csv" (change)="onCsv($event)" class="visually-hidden" />
+          </label>
+        </div>
+      </details>
 
-    <div class="card data-card">
-      <h3>Push API</h3>
-      <p class="hint">Send metrics programmatically — the per-client ingest token is the credential (no login needed):</p>
-      <div class="token-row">
-        <span class="token mono">{{ client.ingestToken || '—' }}</span>
-        <button class="btn btn-ghost" (click)="rotateToken()">Rotate</button>
-      </div>
-      <pre class="code mono">{{ apiExample }}</pre>
+      <details class="fold">
+        <summary>
+          <mat-icon aria-hidden="true">api</mat-icon>Push from your stack
+          <mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
+        </summary>
+        <div class="fold-body">
+          <p class="hint">The client's ingest token is the credential, so scripts don't need a login.</p>
+          <div class="token-row">
+            <code class="token mono">{{ client.ingestToken || 'No token yet' }}</code>
+            <button class="btn btn-icon" type="button" (click)="copyToken()" [attr.aria-label]="copied ? 'Copied' : 'Copy token'" [title]="copied ? 'Copied' : 'Copy token'">
+              <span class="swap">
+                <mat-icon class="a" [class.is-off]="copied" aria-hidden="true">content_copy</mat-icon>
+                <mat-icon class="b" [class.is-off]="!(copied)" aria-hidden="true">check</mat-icon>
+              </span>
+            </button>
+            <button class="btn" type="button" (click)="rotateToken()"><mat-icon aria-hidden="true">autorenew</mat-icon>Rotate</button>
+          </div>
+          <pre class="code mono">{{ apiExample }}</pre>
+        </div>
+      </details>
     </div>
-
-    <p class="ingest-msg mono" *ngIf="ingestMsg">{{ ingestMsg }}</p>
   </section>
 </div>
+
+<ng-template #loadingTpl>
+  <div class="page">
+    <div class="skeleton" style="height: 64px; width: 40%; border-radius: var(--r-md)"></div>
+    <div class="skeleton" style="height: 200px; border-radius: var(--r-lg)"></div>
+  </div>
+</ng-template>

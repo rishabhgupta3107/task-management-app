@@ -1,26 +1,33 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { TeamService } from '../services/team.service';
 import { ManagerOption } from '../models/user-profile';
+import { ToastService } from '../services/toast.service';
+import { retrigger } from '../services/fx';
 
 @Component({
   selector: 'app-register',
   templateUrl: './register.component.html',
-  styleUrl: './register.component.css',
+  styleUrls: ['../login/login.component.css', './register.component.css'],
 })
 export class RegisterComponent implements OnInit {
   registerForm: FormGroup;
   errorMessage = '';
   submitting = false;
   managers: ManagerOption[] = [];
+  /** 0 to 1: how far the password is past the 8-character minimum, for the meter under it. */
+  readonly strength = signal(0);
+
+  @ViewChild('formCard') formCard?: ElementRef<HTMLElement>;
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
     private teamService: TeamService,
-    private router: Router
+    private router: Router,
+    private toast: ToastService
   ) {
     this.registerForm = this.fb.group({
       fullName: ['', [Validators.maxLength(100)]],
@@ -29,6 +36,11 @@ export class RegisterComponent implements OnInit {
       password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
       dob: [null],
       managerUsername: [null],
+    });
+    this.registerForm.controls['password'].valueChanges.subscribe((v: string) => {
+      const p = v || '';
+      const variety = [/[a-z]/, /[A-Z]/, /\d/, /[^\w]/].filter((r) => r.test(p)).length;
+      this.strength.set(Math.min(1, (Math.min(p.length, 16) / 16) * 0.6 + (variety / 4) * 0.4));
     });
   }
 
@@ -42,6 +54,7 @@ export class RegisterComponent implements OnInit {
   onSubmit(): void {
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
+      retrigger(this.formCard?.nativeElement, 'shake', 450);
       return;
     }
 
@@ -59,13 +72,17 @@ export class RegisterComponent implements OnInit {
         managerUsername: v.managerUsername || undefined,
       })
       .subscribe({
-        next: () => this.router.navigate(['/login']),
+        next: () => {
+          this.toast.show('Account created. Sign in to continue.');
+          this.router.navigate(['/login']);
+        },
         error: (error) => {
           this.submitting = false;
           this.errorMessage =
             error.status === 409
               ? 'That username is already taken.'
               : 'Registration failed. Please try again.';
+          retrigger(this.formCard?.nativeElement, 'shake', 450);
         },
       });
   }

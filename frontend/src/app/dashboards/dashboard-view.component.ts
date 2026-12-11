@@ -1,9 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ClientService } from '../services/client.service';
 import { MetricService } from '../services/metric.service';
 import { ConfirmService } from '../services/confirm.service';
-import { Dashboard, KNOWN_METRIC_KEYS, MetricPoint, Widget, WidgetType } from '../models/agency';
+import { Dashboard, KNOWN_METRIC_KEYS, METRIC_CATALOG, MetricPoint, Widget, WidgetType } from '../models/agency';
+import { ToastService } from '../services/toast.service';
+import { burst, viewTransition } from '../services/fx';
 
 @Component({
   selector: 'app-dashboard-view',
@@ -41,8 +43,25 @@ export class DashboardViewComponent implements OnInit {
     private router: Router,
     private clientService: ClientService,
     private metricService: MetricService,
-    private confirmService: ConfirmService
+    private confirmService: ConfirmService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef
   ) {}
+
+  /** The paper plane flies while a report is on its way. */
+  sending = false;
+
+  /** The Add widget button grows into its form. */
+  setAdding(on: boolean): void {
+    viewTransition(() => {
+      this.adding = on;
+      this.cdr.detectChanges();
+    });
+  }
+
+  metricLabel(key: string): string {
+    return METRIC_CATALOG[key]?.label ?? key;
+  }
 
   ngOnInit(): void {
     this.dashboardId = +this.route.snapshot.paramMap.get('id')!;
@@ -69,13 +88,26 @@ export class DashboardViewComponent implements OnInit {
   saveSchedule(): void {
     this.clientService.setSchedule(this.dashboardId, this.scheduleFreq, this.scheduleRecipient).subscribe((d) => {
       this.dashboard = d;
-      this.scheduleMsg = 'Schedule saved.';
+      this.scheduleMsg = 'Schedule saved';
+      this.toast.show(this.scheduleFreq === 'NONE' ? 'Schedule turned off' : 'Schedule saved');
     });
   }
 
   sendNow(): void {
-    this.scheduleMsg = 'Sending…';
-    this.clientService.sendNow(this.dashboardId).subscribe((r) => (this.scheduleMsg = r.status));
+    this.scheduleMsg = 'Sending';
+    this.sending = true;
+    this.clientService.sendNow(this.dashboardId).subscribe({
+      next: (r) => {
+        this.scheduleMsg = r.status;
+        this.sending = false;
+        this.toast.show(r.status, 'send', 4000);
+      },
+      error: () => {
+        this.sending = false;
+        this.scheduleMsg = "Couldn't send the report";
+        this.toast.show("Couldn't send the report. Check the server's email settings.", 'error', 4200);
+      },
+    });
   }
 
   private loadMetrics(): void {
@@ -109,6 +141,7 @@ export class DashboardViewComponent implements OnInit {
     if (!this.newWidget.title.trim() || !this.dashboard) return;
     this.clientService.addWidget(this.dashboardId, { ...this.newWidget }).subscribe(() => {
       this.adding = false;
+      this.toast.show(`Added ${this.newWidget.title.trim()}`);
       this.newWidget = { type: 'KPI', title: '', metricKey: 'sessions', aggregation: 'SUM' };
       this.load();
     });
@@ -116,13 +149,21 @@ export class DashboardViewComponent implements OnInit {
 
   removeWidget(w: Widget): void {
     if (w.id === undefined) return;
-    this.clientService.deleteWidget(this.dashboardId, w.id).subscribe(() => this.load());
+    this.clientService.deleteWidget(this.dashboardId, w.id).subscribe(() => {
+      this.toast.show(`Removed ${w.title}`, 'info');
+      this.load();
+    });
   }
 
-  toggleShare(): void {
+  toggleShare(event?: Event): void {
     if (!this.dashboard) return;
     const next = !this.dashboard.shareEnabled;
-    this.clientService.setShare(this.dashboardId, next).subscribe((d) => (this.dashboard = d));
+    const origin = (event?.target as HTMLElement | undefined)?.closest('.switch')?.querySelector('.track');
+    this.clientService.setShare(this.dashboardId, next).subscribe((d) => {
+      this.dashboard = d;
+      if (next && origin) burst(origin, 16);
+      this.toast.show(next ? 'Client link is live' : 'Client link turned off', next ? 'success' : 'info');
+    });
   }
 
   get shareUrl(): string {
@@ -133,7 +174,7 @@ export class DashboardViewComponent implements OnInit {
     if (!this.shareUrl) return;
     navigator.clipboard?.writeText(this.shareUrl);
     this.copied = true;
-    setTimeout(() => (this.copied = false), 1500);
+    setTimeout(() => (this.copied = false), 1600);
   }
 
   deleteDashboard(): void {

@@ -1,20 +1,51 @@
-.dialog-title {
-  font-size: 18px;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  padding: 4px 4px 8px;
+.cd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  max-width: 420px;
+}
+.cd-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  animation: pop-in 460ms var(--ease-overshoot) 80ms both;
+}
+.is-danger .cd-icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.cd-title.mat-mdc-dialog-title {
   margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  color: var(--text);
 }
-.dialog-content {
+.cd-title::before {
+  display: none;
+}
+.mat-mdc-dialog-content.cd-message {
+  padding: 0;
   color: var(--text-muted);
-  font-size: 14px;
-  line-height: 1.6;
-  padding: 4px;
+  font-family: var(--font-sans);
+  font-size: var(--t-md);
+  line-height: 1.5;
 }
-.dialog-actions {
+.cd-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  padding: 16px 4px 4px;
+  gap: var(--sp-2);
+  width: 100%;
+  margin-top: var(--sp-3);
 }
-.dialog-actions .btn { min-width: 92px; }
+@media (prefers-reduced-motion: reduce) {
+  .cd-icon {
+    animation: none;
+  }
+}

@@ -1,71 +1,114 @@
 <div class="auth">
-  <div class="auth-grid" aria-hidden="true"></div>
-  <div class="auth-glow" aria-hidden="true"></div>
+  <app-art-panel class="auth-art" title="Your first report"></app-art-panel>
 
-  <div class="auth-top">
-    <a class="brand" routerLink="/welcome"><span class="brand-mark">◤</span> HELM</a>
-    <app-theme-toggle></app-theme-toggle>
-  </div>
+  <section class="auth-col" aria-labelledby="register-title">
+    <header class="auth-top">
+      <app-brand></app-brand>
+      <app-theme-toggle></app-theme-toggle>
+    </header>
 
-  <div class="auth-card card wide">
-    <span class="eyebrow mono">GET STARTED</span>
-    <h1 class="auth-title">Create account</h1>
-    <p class="auth-sub">Spin up your own terminal in seconds.</p>
+    <div class="auth-body">
+      <h1 id="register-title" class="auth-title">Create your <span class="brushed">account</span></h1>
 
-    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
-      <div class="reg-grid">
-        <mat-form-field appearance="outline">
-          <mat-label>Full name</mat-label>
-          <input matInput formControlName="fullName" autocomplete="name">
-        </mat-form-field>
+      <form #formCard class="auth-form card" [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+        <!-- What you need to sign in, first. -->
+        <label class="field">
+          <span>Username</span>
+          <input
+            class="in"
+            formControlName="username"
+            autocomplete="username"
+            required
+            [attr.aria-invalid]="registerForm.controls['username'].invalid && registerForm.controls['username'].touched"
+          />
+          <ng-container *ngIf="registerForm.controls['username'].touched">
+            <small class="field-err" *ngIf="registerForm.controls['username'].hasError('required')">Username is required</small>
+            <small
+              class="field-err"
+              *ngIf="registerForm.controls['username'].hasError('minlength') || registerForm.controls['username'].hasError('maxlength')"
+            >Between 3 and 50 characters</small>
+          </ng-container>
+        </label>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Username</mat-label>
-          <input matInput formControlName="username" autocomplete="username" required>
-          <mat-error *ngIf="registerForm.controls['username'].hasError('required')">Username is required.</mat-error>
-          <mat-error *ngIf="registerForm.controls['username'].hasError('minlength') || registerForm.controls['username'].hasError('maxlength')">
-            3–50 characters.
-          </mat-error>
-        </mat-form-field>
+        <label class="field">
+          <span>Password</span>
+          <input
+            class="in"
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
+            required
+            [attr.aria-invalid]="registerForm.controls['password'].invalid && registerForm.controls['password'].touched"
+          />
+          <ng-container *ngIf="registerForm.controls['password'].touched">
+            <small class="field-err" *ngIf="registerForm.controls['password'].hasError('required')">Password is required</small>
+            <small class="field-err" *ngIf="registerForm.controls['password'].hasError('minlength')">At least 8 characters</small>
+          </ng-container>
+          <small class="field-meter" aria-hidden="true">
+            <span class="meter-bar" [style.transform]="'scaleX(' + strength() + ')'"></span>
+          </small>
+        </label>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Email</mat-label>
-          <input matInput type="email" formControlName="email" autocomplete="email">
-          <mat-error *ngIf="registerForm.controls['email'].hasError('email')">Enter a valid email.</mat-error>
-        </mat-form-field>
+        <!-- The rest can wait: folded away until wanted. -->
+        <details class="fold">
+          <summary>
+            <mat-icon aria-hidden="true">badge</mat-icon>
+            <span>Name, email and manager</span>
+            <span class="fold-opt">Optional</span>
+            <mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
+          </summary>
+          <div class="fold-body reg-optional">
+            <label class="field">
+              <span>Full name</span>
+              <input class="in" formControlName="fullName" autocomplete="name" />
+            </label>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Date of birth</mat-label>
-          <input matInput [matDatepicker]="dp" formControlName="dob">
-          <mat-datepicker-toggle matSuffix [for]="dp"></mat-datepicker-toggle>
-          <mat-datepicker #dp></mat-datepicker>
-        </mat-form-field>
+            <label class="field">
+              <span>Email</span>
+              <input class="in" type="email" formControlName="email" autocomplete="email" />
+              <small class="field-err" *ngIf="registerForm.controls['email'].touched && registerForm.controls['email'].hasError('email')">
+                Enter a valid email
+              </small>
+            </label>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Reports to (optional)</mat-label>
-          <mat-select formControlName="managerUsername">
-            <mat-option [value]="null">— None —</mat-option>
-            <mat-option *ngFor="let m of managers" [value]="m.username">
-              {{ m.fullName || m.username }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
+            <div class="field">
+              <span>Date of birth</span>
+              <div class="in-with-btn">
+                <input class="in" [matDatepicker]="dp" formControlName="dob" placeholder="DD/MM/YYYY" aria-label="Date of birth" />
+                <mat-datepicker-toggle [for]="dp"></mat-datepicker-toggle>
+              </div>
+              <mat-datepicker #dp></mat-datepicker>
+            </div>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Password</mat-label>
-          <input matInput type="password" formControlName="password" autocomplete="new-password" required>
-          <mat-error *ngIf="registerForm.controls['password'].hasError('required')">Password is required.</mat-error>
-          <mat-error *ngIf="registerForm.controls['password'].hasError('minlength')">At least 8 characters.</mat-error>
-        </mat-form-field>
-      </div>
+            <label class="field">
+              <span>Manager</span>
+              <select class="in" formControlName="managerUsername">
+                <option [ngValue]="null">None</option>
+                <option *ngFor="let m of managers" [ngValue]="m.username">{{ m.fullName || m.username }}</option>
+              </select>
+            </label>
+          </div>
+        </details>
 
-      <p class="form-error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
+        <p class="alert" role="alert" *ngIf="errorMessage">
+          <mat-icon aria-hidden="true">error</mat-icon>{{ errorMessage }}
+        </p>
 
-      <button class="btn btn-primary auth-submit" type="submit" [disabled]="submitting">
-        {{ submitting ? 'Creating…' : 'Create account' }}
-      </button>
-    </form>
+        <button #submitBtn class="btn btn-primary btn-lg auth-submit" type="submit" [disabled]="submitting">
+          <span class="swap">
+            <span class="a" [class.is-off]="submitting" [attr.aria-hidden]="submitting">Create account</span>
+            <span class="b" [class.is-off]="!(submitting)" [attr.aria-hidden]="!(submitting)"><span class="spinner" aria-hidden="true"></span>Creating</span>
+          </span>
+        </button>
+      </form>
 
-    <p class="auth-alt">Already have an account? <a routerLink="/login">Sign in</a></p>
-  </div>
+      <p class="auth-alt">Already have an account? <a class="ink-link" routerLink="/login">Sign in</a></p>
+    </div>
+
+    <footer class="auth-legal">
+      By creating an account you agree to the
+      <a class="ink-link" routerLink="/legal/terms">Terms of service</a> and
+      <a class="ink-link" routerLink="/legal/privacy">Privacy policy</a>
+    </footer>
+  </section>
 </div>

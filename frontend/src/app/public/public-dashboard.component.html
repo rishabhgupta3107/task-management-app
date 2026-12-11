@@ -1,34 +1,35 @@
-<div class="public" *ngIf="data" [style.--brand]="data.brandColor || 'var(--accent)'">
+<!-- The client's own page: their name and colour lead, HELM stays in the footer -->
+<div class="public page" *ngIf="data" [style.--brand]="data.brandColor || null">
   <header class="p-head">
     <div class="p-brand">
-      <img *ngIf="data.logoUrl" [src]="data.logoUrl" [alt]="data.clientName + ' logo'" class="p-logo">
-      <span *ngIf="!data.logoUrl" class="p-mark" [style.background]="data.brandColor || 'var(--accent)'">
-        {{ data.clientName.charAt(0).toUpperCase() }}
-      </span>
+      <img *ngIf="data.logoUrl" [src]="data.logoUrl" [alt]="data.clientName + ' logo'" class="p-logo" />
+      <span *ngIf="!data.logoUrl" class="p-mark" aria-hidden="true">{{ data.clientName.charAt(0).toUpperCase() }}</span>
       <div>
-        <h1>{{ data.dashboardName }}</h1>
         <p class="p-client">{{ data.clientName }}</p>
+        <h1 class="page-title">{{ data.dashboardName }}</h1>
       </div>
     </div>
     <div class="p-head-right no-print">
-      <span class="p-live mono"><span class="dot"></span>LIVE</span>
-      <button class="btn" (click)="exportPdf()"><mat-icon>picture_as_pdf</mat-icon> PDF</button>
+      <span class="chip live"><span class="dot"></span>Live</span>
+      <button class="btn" type="button" (click)="exportPdf()"><mat-icon aria-hidden="true">picture_as_pdf</mat-icon>Download PDF</button>
     </div>
   </header>
 
   <div class="p-widgets">
-    <div class="w-slot" *ngFor="let w of data.widgets" [ngClass]="widgetClass(w)">
+    <div class="w-slot" *ngFor="let w of data.widgets; let i = index" [ngClass]="widgetClass(w)" [style.--i]="i">
       <app-widget-card [widget]="w" [points]="data.metrics" [accent]="data.brandColor || ''" [readonly]="true"></app-widget-card>
     </div>
   </div>
 
-  <footer class="p-foot mono">
-    Powered by <span class="brand">◤ HELM</span>
-  </footer>
+  <footer class="p-foot">Updated automatically. Made with <app-brand></app-brand></footer>
 </div>
 
-<div class="p-msg" *ngIf="loading">Loading…</div>
-<div class="p-msg" *ngIf="notFound">
-  <mat-icon>link_off</mat-icon>
-  <p>This dashboard link is not available.</p>
+<div class="p-msg" *ngIf="loading">
+  <div class="skeleton" style="height: 64px; width: 40%; border-radius: var(--r-md)"></div>
+  <div class="skeleton" style="height: 320px; border-radius: var(--r-lg)"></div>
+</div>
+<div class="p-msg empty" *ngIf="notFound">
+  <mat-icon aria-hidden="true">link_off</mat-icon>
+  <h3>This link isn't available</h3>
+  <p class="muted">It may have been turned off. Ask your agency for a new one.</p>
 </div>

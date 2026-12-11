@@ -17,6 +17,7 @@ import { ClientDetailComponent } from './clients/client-detail.component';
 import { DashboardViewComponent } from './dashboards/dashboard-view.component';
 import { PublicDashboardComponent } from './public/public-dashboard.component';
 import { NotFoundComponent } from './not-found/not-found.component';
+import { LegalComponent } from './legal/legal.component';
 
 const routes: Routes = [
   { path: '', redirectTo: '/welcome', pathMatch: 'full' },
@@ -26,27 +27,27 @@ const routes: Routes = [
     title: 'Welcome',
     data: {
       description:
-        'HELM — keyboard-first mission control for live, time-sensitive work. The speed of Linear, the density of a trading terminal.',
+        'HELM runs an agency\'s client work: tasks, client dashboards and white-label reports in one place.',
     },
   },
   {
     path: 'login',
     component: LoginComponent,
-    title: 'Sign In',
+    title: 'Sign in',
     data: { description: 'Sign in to your HELM account.' },
   },
   {
     path: 'register',
     component: RegisterComponent,
-    title: 'Create Account',
-    data: { description: 'Create a HELM account and take command of your work.' },
+    title: 'Create account',
+    data: { description: 'Create a HELM account.' },
   },
   { path: 'logout', component: LogoutComponent, canActivate: [authGuard], title: 'Signing out' },
   {
     path: 'app',
     component: ShellComponent,
     canActivate: [authGuard],
-    title: 'Command Deck',
+    title: 'HELM',
     children: [
       { path: '', redirectTo: 'focus', pathMatch: 'full' },
       { path: 'focus', component: FocusComponent, title: 'Focus' },
@@ -60,16 +61,22 @@ const routes: Routes = [
       { path: 'tasks/:id', component: TaskDetailComponent, title: 'Task' },
     ],
   },
+  {
+    path: 'legal/:doc',
+    component: LegalComponent,
+    title: 'Legal',
+    data: { description: 'HELM privacy policy and terms of service.' },
+  },
   // Public white-label client view (no auth, no shell).
   { path: 'share/:token', component: PublicDashboardComponent, title: 'Dashboard' },
   // Legacy deep links → new nested routes.
   { path: 'tasks', redirectTo: '/app/board', pathMatch: 'full' },
   { path: 'tasks/:id', redirectTo: '/app/tasks/:id' },
-  { path: '**', component: NotFoundComponent, title: 'Not Found' },
+  { path: '**', component: NotFoundComponent, title: 'Not found' },
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes)],
+  imports: [RouterModule.forRoot(routes, { enableViewTransitions: true })],
   exports: [RouterModule],
 })
 export class AppRoutingModule {}

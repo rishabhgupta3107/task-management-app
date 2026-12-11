@@ -1,10 +1,11 @@
 <div class="logout">
-  <div class="logout-card card">
-    <h1 class="logout-title">Log out?</h1>
-    <p class="logout-message">You'll need to sign in again to access your tasks.</p>
+  <div class="logout-card card pop-in">
+    <app-brand></app-brand>
+    <h1 class="logout-title">Sign out?</h1>
+    <p class="logout-message">You'll need to sign in again to see your tasks and clients.</p>
     <div class="logout-actions">
-      <button class="btn btn-ghost" type="button" (click)="cancelLogout()">Cancel</button>
-      <button class="btn danger" type="button" (click)="confirmLogout()">Log out</button>
+      <button class="btn btn-quiet" type="button" (click)="cancelLogout()">Stay signed in</button>
+      <button class="btn btn-danger" type="button" (click)="confirmLogout()"><mat-icon aria-hidden="true">logout</mat-icon>Sign out</button>
     </div>
   </div>
 </div>

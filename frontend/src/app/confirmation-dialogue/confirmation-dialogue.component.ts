@@ -17,6 +17,11 @@ export class ConfirmationDialogueComponent {
     @Inject(MAT_DIALOG_DATA) public data: ConfirmationDialogData
   ) {}
 
+  /** Deleting and signing out get the danger treatment, and the button says what it does. */
+  get danger(): boolean {
+    return /delete|remove|sign out/i.test(this.data.title || '');
+  }
+
   onNoClick(): void {
     this.dialogueRef.close(false);
   }

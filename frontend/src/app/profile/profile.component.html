@@ -1,74 +1,87 @@
-<div class="profile" *ngIf="profile">
-  <div class="banner card">
-    <div class="banner-glow"></div>
-    <app-avatar class="big-avatar" [username]="profile.username" [name]="profile.fullName"
-                [imageUrl]="liveAvatar" [size]="96"></app-avatar>
+<div class="page" *ngIf="profile; else loadingTpl">
+  <header class="p-head">
+    <app-avatar class="big-avatar" [username]="profile.username" [name]="profile.fullName" [imageUrl]="liveAvatar" [size]="96"></app-avatar>
     <div class="who">
-      <h1>{{ profile.fullName || profile.username }}</h1>
-      <p class="handle mono">&#64;{{ profile.username }}<span *ngIf="profile.title"> · {{ profile.title }}</span></p>
+      <h1 class="page-title">{{ profile.fullName || profile.username }}</h1>
+      <p class="handle">
+        <span class="mono">{{ profile.username }}</span>
+        <span class="p-title" *ngIf="profile.title">{{ profile.title }}</span>
+      </p>
       <p class="bio" *ngIf="profile.bio">{{ profile.bio }}</p>
     </div>
-    <button class="btn" *ngIf="!editing" (click)="startEdit()">
-      <mat-icon>edit</mat-icon> Edit profile
-    </button>
+    <button class="btn" *ngIf="!editing" (click)="startEdit()"><mat-icon aria-hidden="true">edit</mat-icon>Edit profile</button>
+  </header>
+
+  <!-- Facts, grouped: where you sit, then about you -->
+  <div class="facts profile-morph" *ngIf="!editing">
+    <section class="card fact-card">
+      <h2 class="section-title"><mat-icon aria-hidden="true">work</mat-icon>Work</h2>
+      <dl>
+        <div><dt>Role</dt><dd>{{ roleLabel(profile.orgRole) }}</dd></div>
+        <div><dt>Reports to</dt><dd>{{ profile.managerName || profile.managerUsername || 'No one' }}</dd></div>
+        <div><dt>Member since</dt><dd>{{ memberSince }}</dd></div>
+      </dl>
+    </section>
+    <section class="card fact-card">
+      <h2 class="section-title"><mat-icon aria-hidden="true">person</mat-icon>About you</h2>
+      <dl>
+        <div><dt>Email</dt><dd>{{ profile.email || 'Not set' }}</dd></div>
+        <div><dt>Date of birth</dt><dd>{{ profile.dob ? (profile.dob | date: 'd MMMM y') : 'Not set' }}</dd></div>
+        <div><dt>Age</dt><dd class="num">{{ profile.age != null ? profile.age + ' years' : 'Not set' }}</dd></div>
+        <div><dt>Timezone</dt><dd>{{ profile.timezone || 'Not set' }}</dd></div>
+      </dl>
+    </section>
   </div>
 
-  <p class="save-msg mono" *ngIf="message">{{ message }}</p>
-
-  <!-- Read-only facts -->
-  <div class="facts" *ngIf="!editing">
-    <div class="fact card"><span class="fk mono">ROLE</span><span class="fv">{{ roleLabel(profile.orgRole) }}</span></div>
-    <div class="fact card"><span class="fk mono">REPORTS TO</span><span class="fv">{{ profile.managerName || profile.managerUsername || '—' }}</span></div>
-    <div class="fact card"><span class="fk mono">EMAIL</span><span class="fv">{{ profile.email || '—' }}</span></div>
-    <div class="fact card"><span class="fk mono">AGE</span><span class="fv">{{ profile.age != null ? profile.age + ' yrs' : '—' }}</span></div>
-    <div class="fact card"><span class="fk mono">DATE OF BIRTH</span><span class="fv">{{ profile.dob || '—' }}</span></div>
-    <div class="fact card"><span class="fk mono">TIMEZONE</span><span class="fv">{{ profile.timezone || '—' }}</span></div>
-    <div class="fact card"><span class="fk mono">MEMBER SINCE</span><span class="fv">{{ memberSince }}</span></div>
-  </div>
-
-  <!-- Edit form -->
-  <form class="edit card" *ngIf="editing" [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <h3>Edit profile</h3>
+  <!-- Edit: the facts become fields -->
+  <form class="edit card profile-morph" *ngIf="editing" [formGroup]="form" (ngSubmit)="save()" (keydown.escape)="cancel()" novalidate>
+    <h2 class="section-title"><mat-icon aria-hidden="true">edit</mat-icon>Edit profile</h2>
     <div class="grid-2">
-      <mat-form-field appearance="outline">
-        <mat-label>Full name</mat-label>
-        <input matInput formControlName="fullName">
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Title / role</mat-label>
-        <input matInput formControlName="title">
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Email</mat-label>
-        <input matInput type="email" formControlName="email">
-        <mat-error *ngIf="form.controls['email'].hasError('email')">Enter a valid email.</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Date of birth</mat-label>
-        <input matInput [matDatepicker]="dp" formControlName="dob">
-        <mat-datepicker-toggle matSuffix [for]="dp"></mat-datepicker-toggle>
+      <label class="field"><span>Full name</span><input class="in" formControlName="fullName" autocomplete="name" /></label>
+      <label class="field"><span>Title</span><input class="in" formControlName="title" placeholder="Account manager" /></label>
+      <label class="field">
+        <span>Email</span>
+        <input class="in" type="email" formControlName="email" autocomplete="email" [attr.aria-invalid]="form.controls['email'].invalid" />
+        <small class="field-err" *ngIf="form.controls['email'].hasError('email')">Enter a valid email</small>
+      </label>
+      <div class="field">
+        <span>Date of birth</span>
+        <div class="in-with-btn">
+          <input class="in" [matDatepicker]="dp" formControlName="dob" placeholder="DD/MM/YYYY" aria-label="Date of birth" />
+          <mat-datepicker-toggle [for]="dp"></mat-datepicker-toggle>
+        </div>
         <mat-datepicker #dp></mat-datepicker>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Timezone</mat-label>
-        <mat-select formControlName="timezone">
-          <mat-option *ngFor="let tz of timezoneOptions" [value]="tz">{{ tz }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Avatar image URL</mat-label>
-        <input matInput formControlName="avatarUrl" placeholder="https://…">
-      </mat-form-field>
+      </div>
+      <label class="field">
+        <span>Timezone</span>
+        <select class="in" formControlName="timezone">
+          <option *ngFor="let tz of timezoneOptions" [value]="tz">{{ tz }}</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Avatar image URL</span>
+        <input class="in" formControlName="avatarUrl" placeholder="https://" />
+      </label>
     </div>
-    <mat-form-field appearance="outline" class="full">
-      <mat-label>Bio</mat-label>
-      <textarea matInput rows="3" formControlName="bio"></textarea>
-    </mat-form-field>
+    <label class="field">
+      <span>Bio</span>
+      <textarea class="in area" rows="3" formControlName="bio"></textarea>
+    </label>
     <div class="edit-actions">
-      <button class="btn btn-ghost" type="button" (click)="cancel()">Cancel</button>
+      <button class="btn btn-quiet" type="button" (click)="cancel()">Cancel</button>
       <button class="btn btn-primary" type="submit" [disabled]="saving">
-        {{ saving ? 'Saving…' : 'Save changes' }}
+        <span class="swap save-swap">
+          <span class="a" [class.is-off]="saving" [attr.aria-hidden]="saving">Save changes</span>
+          <span class="b" [class.is-off]="!(saving)" [attr.aria-hidden]="!(saving)"><span class="spinner" aria-hidden="true"></span>Saving</span>
+        </span>
       </button>
     </div>
   </form>
 </div>
+
+<ng-template #loadingTpl>
+  <div class="page">
+    <div class="skeleton" style="height: 96px; width: 50%; border-radius: var(--r-lg)"></div>
+    <div class="skeleton" style="height: 220px; border-radius: var(--r-lg)"></div>
+  </div>
+</ng-template>

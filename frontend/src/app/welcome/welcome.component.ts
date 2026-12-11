@@ -34,6 +34,9 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
   @ViewChild('hero') hero!: ElementRef<HTMLElement>;
   @ViewChild('reportCard') reportCard!: ElementRef<HTMLElement>;
   @ViewChild('spark') spark!: ElementRef<SVGPathElement>;
+  @ViewChild('typed') typed!: ElementRef<HTMLElement>;
+  @ViewChild('stepsLine') stepsLine!: ElementRef<HTMLElement>;
+  @ViewChild('prism') prism!: ElementRef<HTMLElement>;
 
   /** The numbers on the hero report card. Animated by a count-up on load. */
   readonly kpis: Kpi[] = [
@@ -52,7 +55,7 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
     {
       n: '02',
       title: 'The dashboard builds itself',
-      body: 'Pick a template — Paid Ads, SEO, Social, Email — and every KPI, trend and channel split renders against live data.',
+      body: 'Pick a template (paid ads, SEO, social or email) and every number, trend and channel split renders against live data.',
     },
     {
       n: '03',
@@ -65,7 +68,7 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
     {
       icon: 'dashboard_customize',
       title: 'White-label by default',
-      body: 'Your client’s brand and colour on a page with no login wall — not a $145/month upgrade.',
+      body: 'Your client’s brand and colour on a page with no login wall, not a $145 a month upgrade.',
     },
     {
       icon: 'bolt',
@@ -75,7 +78,7 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
     {
       icon: 'insights',
       title: 'Answers, not exports',
-      body: 'Throughput, completion rate and overdue risk are computed for you — no pivot tables.',
+      body: 'Throughput, completion rate and overdue risk are computed for you. No pivot tables.',
     },
     {
       icon: 'lock',
@@ -91,10 +94,10 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
 
   constructor(private zone: NgZone, private title: Title, private meta: Meta) {
     const desc =
-      'HELM gives every client a live white-label marketing dashboard — so month-end reporting stops eating 2–10 hours of your week.';
-    this.title.setTitle('HELM — Client reporting that builds itself');
+      'HELM gives every client a live white-label marketing dashboard, so month-end reporting stops eating 2 to 10 hours of your week.';
+    this.title.setTitle('HELM: client reporting that builds itself');
     this.meta.updateTag({ name: 'description', content: desc });
-    this.meta.updateTag({ property: 'og:title', content: 'HELM — Client reporting that builds itself' });
+    this.meta.updateTag({ property: 'og:title', content: 'HELM: client reporting that builds itself' });
     this.meta.updateTag({ property: 'og:description', content: desc });
   }
 
@@ -110,6 +113,7 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
         this.heroTimeline();
         this.scrollReveals();
         this.cardParallax();
+        this.stepsLineDraw();
       });
       ScrollTrigger.refresh();
     });
@@ -122,9 +126,14 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
     this.lenis?.destroy();
   }
 
-  /** Pointer-tracked tilt gives the report card physical presence without a library. */
+  /** Pointer-tracked tilt gives the report card physical presence; the prism light slides the other way, so the two read as depth. */
   onCardMove(event: PointerEvent): void {
     if (this.reduced || !this.reportCard) return;
+    if (this.prism) {
+      const hx = event.clientX / window.innerWidth - 0.5;
+      const hy = event.clientY / window.innerHeight - 0.5;
+      gsap.to(this.prism.nativeElement, { x: -hx * 40, y: -hy * 24, duration: 0.9, ease: MOTION.ease });
+    }
     const el = this.reportCard.nativeElement;
     const r = el.getBoundingClientRect();
     const px = (event.clientX - r.left) / r.width - 0.5;
@@ -153,22 +162,70 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
     this.rafId = requestAnimationFrame(raf);
   }
 
-  /** One choreographed entrance: eyebrow → headline lines → copy → actions → card → data. */
+  /** One choreographed entrance: words rise out of blur, the brush paints, then copy, actions, card, data. */
   private heroTimeline(): void {
     const tl = gsap.timeline({ defaults: { ease: MOTION.ease } });
 
-    tl.from('[data-anim="eyebrow"]', { y: 14, opacity: 0, duration: MOTION.fast })
-      .from('[data-anim="line"] > span', { yPercent: 115, duration: MOTION.slow, stagger: 0.09, ease: MOTION.easeExpo }, '-=0.15')
+    tl.from('[data-anim="word"]', {
+      yPercent: 70,
+      rotateX: -50,
+      opacity: 0,
+      filter: 'blur(10px)',
+      duration: MOTION.slow,
+      stagger: 0.09,
+      ease: MOTION.easeExpo,
+      transformOrigin: '50% 100%',
+    })
+      .add(() => document.querySelector('.hero-title .brushed')?.classList.add('painted'), '-=0.5')
       .from('[data-anim="sub"]', { y: 16, opacity: 0, duration: MOTION.base }, '-=0.65')
       .from('[data-anim="cta"] > *', { y: 14, opacity: 0, duration: MOTION.base, stagger: MOTION.stagger }, '-=0.45')
       .from('[data-anim="trust"] > *', { y: 10, opacity: 0, duration: MOTION.fast, stagger: 0.06 }, '-=0.4')
       .from('[data-anim="card"]', { y: 40, opacity: 0, rotateX: 8, duration: MOTION.slow, ease: MOTION.easeExpo }, '-=0.9')
       .from('[data-anim="kpi"]', { y: 16, opacity: 0, duration: MOTION.base, stagger: MOTION.stagger }, '-=0.55')
       .add(() => this.countUp(), '-=0.5')
-      .add(() => this.drawSparkline(), '-=0.5');
+      .add(() => this.drawSparkline(), '-=0.5')
+      .add(() => this.typeLink(), '-=0.2');
   }
 
-  /** KPI numbers tick up to their real value — the page feels alive, not painted. */
+  /** The share link types itself out, the way a person would paste it into an email. */
+  private typeLink(): void {
+    const el = this.typed?.nativeElement;
+    if (!el) return;
+    const text = el.textContent || '';
+    const proxy = { n: 0 };
+    el.textContent = '';
+    gsap.to(proxy, {
+      n: text.length,
+      duration: text.length * 0.045,
+      ease: 'none',
+      onUpdate: () => (el.textContent = text.slice(0, Math.round(proxy.n))),
+    });
+  }
+
+  /** The line joining the three steps draws as the section scrolls past. */
+  private stepsLineDraw(): void {
+    const path = this.stepsLine?.nativeElement;
+    if (!path) return;
+    gsap.fromTo(
+      path,
+      { scaleX: 0 },
+      {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: { trigger: path, start: 'top 80%', end: 'top 35%', scrub: 0.6 },
+      }
+    );
+    gsap.from('[data-step]', {
+      y: 24,
+      opacity: 0,
+      duration: MOTION.base,
+      stagger: 0.12,
+      ease: MOTION.ease,
+      scrollTrigger: { trigger: path, start: 'top 82%' },
+    });
+  }
+
+  /** KPI numbers tick up to their real value, so the page feels alive, not painted. */
   private countUp(): void {
     document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
       const target = parseFloat(el.dataset['count'] || '0');
@@ -199,7 +256,17 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
   }
 
   private scrollReveals(): void {
-    gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+    // Headings are revealed through a mask, bottom edge up.
+    gsap.utils.toArray<HTMLElement>('.reveal-mask').forEach((el) => {
+      gsap.from(el, {
+        clipPath: 'inset(0 0 100% 0)',
+        y: 18,
+        duration: MOTION.slow,
+        ease: MOTION.easeExpo,
+        scrollTrigger: { trigger: el, start: 'top 88%' },
+      });
+    });
+    gsap.utils.toArray<HTMLElement>('[data-reveal]:not(.reveal-mask)').forEach((el) => {
       gsap.from(el, {
         y: 28,
         opacity: 0,
@@ -232,6 +299,7 @@ export class WelcomeComponent implements AfterViewInit, OnDestroy {
 
   /** Reduced-motion: everything is simply present, no transforms, no smooth scroll. */
   private revealAllStatically(): void {
+    document.querySelector('.hero-title .brushed')?.classList.add('painted');
     document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-group]').forEach((el) => {
       el.style.opacity = '1';
       el.style.transform = 'none';

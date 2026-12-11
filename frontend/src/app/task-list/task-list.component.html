@@ -1,89 +1,128 @@
-<div class="board-page">
-  <!-- Header -->
-  <div class="head">
+<div class="page">
+  <header class="page-head">
     <div>
-      <span class="eyebrow mono">BOARD</span>
-      <h1>Your tasks</h1>
+      <h1 class="page-title">Board</h1>
+      <p class="page-sub" *ngIf="!loading && !failed"><span class="num" [countUp]="counts.ALL"></span> tasks</p>
     </div>
-    <div class="head-actions">
-      <div class="search">
-        <mat-icon>search</mat-icon>
-        <input #filterInput type="text" placeholder="Filter tasks & tags…"
-               (keyup)="applyFilter(filterInput.value)" aria-label="Filter tasks">
-      </div>
-      <div class="view-toggle">
-        <button [class.active]="view === 'board'" (click)="setView('board')" title="Board view">
-          <mat-icon>view_kanban</mat-icon>
+    <div class="page-actions">
+      <label class="search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input #filterInput class="in" type="search" placeholder="Filter tasks and tags" (input)="applyFilter(filterInput.value)" aria-label="Filter tasks" />
+      </label>
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" [class.active]="view === 'board'" [attr.aria-pressed]="view === 'board'" (click)="setView('board')" title="Board view">
+          <mat-icon aria-hidden="true">view_kanban</mat-icon><span class="seg-label">Board</span>
         </button>
-        <button [class.active]="view === 'list'" (click)="setView('list')" title="List view">
-          <mat-icon>view_list</mat-icon>
+        <button type="button" [class.active]="view === 'list'" [attr.aria-pressed]="view === 'list'" (click)="setView('list')" title="List view">
+          <mat-icon aria-hidden="true">view_list</mat-icon><span class="seg-label">List</span>
         </button>
       </div>
       <button class="btn btn-primary" (click)="openTaskCreateDialog()">
-        <mat-icon>add</mat-icon> New task
+        <mat-icon aria-hidden="true">add</mat-icon>New task<span class="kbd">C</span>
       </button>
     </div>
+  </header>
+
+  <!-- Loading -->
+  <div class="kanban" *ngIf="loading">
+    <div class="column" *ngFor="let c of columns">
+      <div class="skeleton col-skel"></div>
+      <div class="skeleton card-skel" *ngFor="let i of [1, 2]"></div>
+    </div>
   </div>
 
-  <!-- KANBAN -->
-  <div class="kanban" *ngIf="view === 'board'">
-    <div class="column" *ngFor="let col of columns">
-      <div class="col-head">
-        <span class="col-dot s-{{ col.key | lowercase }}"></span>
-        <h3>{{ col.label }}</h3>
-        <span class="col-count mono">{{ col.tasks.length }}</span>
-      </div>
-      <div class="col-body" cdkDropList [cdkDropListData]="col.tasks" [id]="col.id"
-           [cdkDropListConnectedTo]="connectedIds" (cdkDropListDropped)="drop($event, col)">
-        <article class="kcard" *ngFor="let t of col.tasks" cdkDrag (click)="viewTaskDetails(t)">
+  <div class="empty" *ngIf="failed">
+    <mat-icon aria-hidden="true">cloud_off</mat-icon>
+    <h3>Couldn't load the board</h3>
+    <p class="muted">The server didn't answer. Check your connection and try again.</p>
+    <button class="btn" type="button" (click)="load()"><mat-icon aria-hidden="true">refresh</mat-icon>Try again</button>
+  </div>
+
+  <!-- Kanban: while a card is dragged, every column but the one under it dims -->
+  <div class="kanban view-swap" *ngIf="!loading && !failed && view === 'board'" [class.dragging]="dragging">
+    <section class="column" *ngFor="let col of columns">
+      <h2 class="col-head">
+        <span class="col-dot s-{{ col.key | lowercase }}" aria-hidden="true"></span>
+        {{ col.label }}
+        <span class="col-count num">{{ col.tasks.length }}</span>
+      </h2>
+      <div
+        class="col-body"
+        cdkDropList
+        [cdkDropListData]="col.tasks"
+        [id]="col.id"
+        [cdkDropListConnectedTo]="connectedIds"
+        (cdkDropListDropped)="drop($event, col)"
+      >
+        <article
+          class="kcard"
+          *ngFor="let t of col.tasks"
+          cdkDrag
+          [cdkDragData]="t"
+          (cdkDragStarted)="dragging = true"
+          (cdkDragEnded)="dragging = false"
+          [attr.data-id]="t.id"
+          (click)="viewTaskDetails(t)"
+        >
           <div class="kcard-top">
-            <span class="chip p-{{ t.priority | lowercase }}">{{ t.priority }}</span>
-            <button class="kcard-del" (click)="confirmDeleteTask(t, $event)" aria-label="Delete">
-              <mat-icon>close</mat-icon>
+            <span class="chip p-{{ t.priority | lowercase }}">{{ t.priority | label }}</span>
+            <button class="kcard-del" type="button" (click)="confirmDeleteTask(t, $event)" [attr.aria-label]="'Delete ' + t.title">
+              <mat-icon aria-hidden="true">delete</mat-icon>
             </button>
           </div>
-          <p class="kcard-title">{{ t.title }}</p>
+          <a class="kcard-title" [routerLink]="['/app/tasks', t.id]" (click)="$event.stopPropagation()" draggable="false">{{ t.title }}</a>
           <div class="kcard-tags" *ngIf="t.tags?.length">
-            <span class="tag mono" *ngFor="let tag of t.tags">#{{ tag }}</span>
+            <span class="tag" *ngFor="let tag of t.tags">{{ tag }}</span>
           </div>
           <div class="kcard-foot">
-            <span class="kcard-due mono">{{ due(t) }}</span>
-            <span class="kcard-sub mono" *ngIf="t.subtasks?.length">
-              <mat-icon>checklist</mat-icon>
-              {{ countDone(t) }}/{{ t.subtasks?.length }}
+            <span class="kcard-due"><mat-icon aria-hidden="true">event</mat-icon>{{ due(t) }}</span>
+            <span class="kcard-sub num" *ngIf="t.subtasks?.length">
+              <mat-icon aria-hidden="true">checklist</mat-icon>{{ countDone(t) }}/{{ t.subtasks?.length }}
             </span>
           </div>
+          <div class="kcard-placeholder" *cdkDragPlaceholder></div>
         </article>
 
-        <div class="col-empty" *ngIf="col.tasks.length === 0">Drop tasks here</div>
+        <p class="col-empty" *ngIf="col.tasks.length === 0">
+          <mat-icon aria-hidden="true">move_to_inbox</mat-icon>Drop tasks here
+        </p>
       </div>
-    </div>
+    </section>
   </div>
 
-  <!-- LIST -->
-  <div class="table-wrap card" *ngIf="view === 'list'">
-    <div class="thead mono">
-      <button class="th" (click)="toggleSort('id')">ID <span *ngIf="sortActive==='id'">{{ sortDir==='asc'?'▲':'▼' }}</span></button>
-      <button class="th" (click)="toggleSort('title')">TASK <span *ngIf="sortActive==='title'">{{ sortDir==='asc'?'▲':'▼' }}</span></button>
-      <button class="th" (click)="toggleSort('status')">STATUS <span *ngIf="sortActive==='status'">{{ sortDir==='asc'?'▲':'▼' }}</span></button>
-      <button class="th" (click)="toggleSort('priority')">PRIORITY <span *ngIf="sortActive==='priority'">{{ sortDir==='asc'?'▲':'▼' }}</span></button>
-      <button class="th" (click)="toggleSort('dueDate')">DUE <span *ngIf="sortActive==='dueDate'">{{ sortDir==='asc'?'▲':'▼' }}</span></button>
-      <span class="th"></span>
-    </div>
-    <div class="tbody">
-      <div class="trow" *ngFor="let t of listTasks" (click)="viewTaskDetails(t)">
-        <span class="mono text-faint">#{{ t.id }}</span>
-        <span class="ttitle">{{ t.title }}</span>
-        <span><span class="chip s-{{ t.status | lowercase }}"><span class="dot"></span>{{ t.status }}</span></span>
-        <span><span class="chip p-{{ t.priority | lowercase }}">{{ t.priority }}</span></span>
-        <span class="mono text-faint">{{ t.dueDate || '—' }}</span>
-        <span><button class="row-act" (click)="confirmDeleteTask(t, $event)" aria-label="Delete"><mat-icon>delete_outline</mat-icon></button></span>
-      </div>
-      <div class="empty" *ngIf="!loading && listTasks.length === 0">
-        <mat-icon>inbox</mat-icon><p>No tasks found.</p>
-      </div>
+  <!-- List -->
+  <div class="table-wrap card view-swap" *ngIf="!loading && !failed && view === 'list'">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th *ngFor="let c of sortColumns" [attr.aria-sort]="sortActive === c.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <button class="th" type="button" (click)="toggleSort(c.key)">
+              {{ c.label }}
+              <mat-icon class="sort-ic" aria-hidden="true" [class.on]="sortActive === c.key">{{ sortActive === c.key && sortDir === 'desc' ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
+            </button>
+          </th>
+          <th><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of listTasks" class="trow">
+          <td class="num faint">{{ t.id }}</td>
+          <td class="ttitle"><a [routerLink]="['/app/tasks', t.id]">{{ t.title }}</a></td>
+          <td><span class="chip s-{{ t.status | lowercase }}"><span class="dot"></span>{{ t.status | label }}</span></td>
+          <td><span class="chip p-{{ t.priority | lowercase }}">{{ t.priority | label }}</span></td>
+          <td class="num muted">{{ t.dueDate ? (t.dueDate | date: 'd MMM y') : 'No date' }}</td>
+          <td class="tact">
+            <button class="btn btn-quiet btn-icon btn-sm" type="button" (click)="confirmDeleteTask(t, $event)" [attr.aria-label]="'Delete ' + t.title">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="empty" *ngIf="listTasks.length === 0">
+      <mat-icon aria-hidden="true">inbox</mat-icon>
+      <h3>No tasks match</h3>
+      <p class="muted">Try a different filter, or create one.</p>
     </div>
   </div>
-
-  <div class="loading mono" *ngIf="loading">Loading board…</div>
 </div>

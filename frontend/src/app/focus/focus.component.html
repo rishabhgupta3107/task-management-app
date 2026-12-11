@@ -1,66 +1,90 @@
-<div class="focus">
-  <div class="head">
+<div class="page">
+  <header class="page-head">
     <div>
-      <span class="eyebrow mono">FOCUS</span>
-      <h1>What's next</h1>
+      <h1 class="page-title">What's next</h1>
+      <p class="page-sub" *ngIf="!loading && !failed">
+        <span class="num" [countUp]="activeCount"></span> active,
+        <span class="num" [countUp]="completedToday"></span> done
+      </p>
     </div>
-    <div class="head-stats mono">
-      <span class="hs"><b>{{ activeCount }}</b> active</span>
-      <span class="hs"><b>{{ completedToday }}</b> done</span>
-    </div>
-  </div>
+  </header>
 
-  <!-- Hero: the single highest-urgency task -->
-  <div class="hero card" *ngIf="hero" (click)="open(hero)">
-    <div class="hero-glow"></div>
-    <div class="hero-left">
-      <span class="hero-eyebrow mono">DO THIS NEXT</span>
-      <h2>{{ hero.title }}</h2>
-      <p class="hero-desc">{{ hero.description }}</p>
+  <!-- Loading: the shape of what's coming -->
+  <ng-container *ngIf="loading">
+    <div class="skeleton hero-skel"></div>
+    <div class="skeleton row-skel" *ngFor="let i of [1, 2, 3, 4]"></div>
+  </ng-container>
+
+  <!-- The single most urgent task, set large -->
+  <article class="hero card wipe" *ngIf="!loading && hero as h" [class.is-done]="doneIds.has(h.id!)">
+    <div class="hero-main">
+      <h2 class="hero-title" aria-describedby="hero-why">
+        <a class="stretched" [routerLink]="['/app/tasks', h.id]">{{ h.title }}</a>
+      </h2>
+      <p class="hero-desc" *ngIf="h.description">{{ h.description }}</p>
       <div class="hero-chips">
-        <span class="chip s-{{ hero.status | lowercase }}"><span class="dot"></span>{{ hero.status }}</span>
-        <span class="chip p-{{ hero.priority | lowercase }}">{{ hero.priority }}</span>
-        <span class="chip">{{ due(hero) }}</span>
-        <span class="chip" *ngFor="let tag of hero.tags">#{{ tag }}</span>
+        <span class="chip s-{{ h.status | lowercase }}"><span class="dot"></span>{{ h.status | label }}</span>
+        <span class="chip p-{{ h.priority | lowercase }}" id="hero-why">{{ h.priority | label }} priority</span>
+        <span class="chip"><mat-icon aria-hidden="true">event</mat-icon>{{ due(h) }}</span>
+        <span class="chip" *ngFor="let tag of h.tags">{{ tag }}</span>
       </div>
     </div>
-    <div class="hero-right">
-      <div class="gauge" [style.--v.deg]="score(hero) * 3.6 + 'deg'">
-        <span class="gauge-val mono">{{ score(hero) }}</span>
-        <span class="gauge-label mono">URGENCY</span>
+
+    <div class="hero-side">
+      <div class="gauge" role="img" [attr.aria-label]="'Urgency ' + score(h) + ' out of 100'">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="gauge-track" cx="60" cy="60" r="52" pathLength="100" />
+          <circle class="gauge-arc" cx="60" cy="60" r="52" pathLength="100" [style.stroke-dashoffset]="100 - score(h)" />
+        </svg>
+        <span class="gauge-val num" [countUp]="score(h)"></span>
+        <span class="gauge-label">Urgency</span>
       </div>
-      <button class="btn btn-primary" (click)="complete(hero, $event)">
-        <mat-icon>check</mat-icon> Mark done
+      <button class="btn btn-primary btn-lg hero-done" (click)="complete(h, $event)" [disabled]="doneIds.has(h.id!)">
+        <span class="swap">
+          <mat-icon class="a" [class.is-off]="doneIds.has(h.id!)" aria-hidden="true">check</mat-icon>
+          <mat-icon class="b" [class.is-off]="!(doneIds.has(h.id!))" aria-hidden="true">celebration</mat-icon>
+        </span>
+        {{ doneIds.has(h.id!) ? 'Done' : 'Mark done' }}
       </button>
     </div>
-  </div>
+  </article>
 
-  <!-- Urgency groups -->
+  <!-- Everything else, grouped by when it bites -->
   <div class="groups" *ngIf="!loading">
-    <section class="group" *ngFor="let g of groups">
-      <div class="group-head">
-        <span class="group-dot tone-{{ g.tone }}"></span>
-        <h3>{{ g.label }}</h3>
-        <span class="group-count mono">{{ g.tasks.length }}</span>
-      </div>
-      <div class="rows">
-        <div class="row" *ngFor="let t of g.tasks" (click)="open(t)">
-          <button class="check" (click)="complete(t, $event)" aria-label="Mark done">
-            <mat-icon>radio_button_unchecked</mat-icon>
+    <section class="group" *ngFor="let g of groups; let gi = index" [style.--gi]="gi">
+      <h3 class="section-title">
+        <span class="tone tone-{{ g.tone }}" aria-hidden="true"></span>
+        {{ g.label }}
+        <span class="group-count num">{{ g.tasks.length }}</span>
+      </h3>
+      <ul class="rows stage-focus">
+        <li class="row stage-item" *ngFor="let t of g.tasks" [class.is-done]="doneIds.has(t.id!)">
+          <button class="check" type="button" (click)="complete(t, $event)" [attr.aria-label]="'Mark ' + t.title + ' done'">
+            <span class="swap">
+              <mat-icon class="a" [class.is-off]="doneIds.has(t.id!)" aria-hidden="true">radio_button_unchecked</mat-icon>
+              <mat-icon class="b" [class.is-off]="!(doneIds.has(t.id!))" aria-hidden="true">check_circle</mat-icon>
+            </span>
           </button>
-          <span class="row-title">{{ t.title }}</span>
-          <span class="chip p-{{ t.priority | lowercase }}">{{ t.priority }}</span>
-          <span class="row-due mono" [class.overdue]="g.key === 'OVERDUE'">{{ due(t) }}</span>
-          <span class="row-score mono">{{ score(t) }}</span>
-        </div>
-      </div>
+          <a class="row-title" [routerLink]="['/app/tasks', t.id]">{{ t.title }}</a>
+          <span class="chip p-{{ t.priority | lowercase }}">{{ t.priority | label }}</span>
+          <span class="row-due" [class.overdue]="g.key === 'OVERDUE'">{{ due(t) }}</span>
+          <span class="row-score num" title="Urgency">{{ score(t) }}</span>
+        </li>
+      </ul>
     </section>
 
-    <div class="empty" *ngIf="groups.length === 0">
-      <mat-icon>task_alt</mat-icon>
-      <p>You're all caught up. Nothing needs attention right now.</p>
+    <div class="empty" *ngIf="failed">
+      <mat-icon aria-hidden="true">cloud_off</mat-icon>
+      <h3>Couldn't load your tasks</h3>
+      <p class="muted">The server didn't answer. Check your connection and try again.</p>
+      <button class="btn" type="button" (click)="load()"><mat-icon aria-hidden="true">refresh</mat-icon>Try again</button>
+    </div>
+
+    <div class="empty caught-up" *ngIf="!failed && groups.length === 0 && !hero">
+      <app-hairline figure="trend" label="Finished work rising past the target line" [playOnce]="true"></app-hairline>
+      <h3>You're all caught up</h3>
+      <p class="muted">Nothing needs attention right now.</p>
+      <a class="btn" routerLink="/app/board" [queryParams]="{ new: 1 }"><mat-icon aria-hidden="true">add</mat-icon>New task</a>
     </div>
   </div>
-
-  <div class="loading mono" *ngIf="loading">Loading your operating picture…</div>
 </div>

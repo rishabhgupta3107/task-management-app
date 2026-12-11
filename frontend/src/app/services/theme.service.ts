@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { reducedMotion } from './fx';
 
 export type Theme = 'dark' | 'light';
 
@@ -13,18 +14,41 @@ export class ThemeService {
     this.apply(this.theme());
   }
 
-  toggle(): void {
-    this.set(this.theme() === 'dark' ? 'light' : 'dark');
+  toggle(origin?: { x: number; y: number }): void {
+    this.set(this.theme() === 'dark' ? 'light' : 'dark', origin);
   }
 
-  set(theme: Theme): void {
-    this.theme.set(theme);
-    this.apply(theme);
+  /**
+   * Switches theme. With an origin and View Transitions available, the new theme pours out of the origin in a widening circle (the liquid wipe); otherwise it switches at once.
+   */
+  set(theme: Theme, origin?: { x: number; y: number }): void {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } };
+    const commit = () => {
+      this.theme.set(theme);
+      this.apply(theme);
+    };
     try {
       localStorage.setItem(this.storageKey, theme);
     } catch {
       /* ignore storage failures */
     }
+    if (!origin || !doc.startViewTransition || reducedMotion()) {
+      commit();
+      return;
+    }
+    const root = document.documentElement;
+    root.dataset['vt'] = 'theme';
+    const vt = doc.startViewTransition(commit);
+    const r = Math.hypot(Math.max(origin.x, innerWidth - origin.x), Math.max(origin.y, innerHeight - origin.y));
+    vt.ready
+      .then(() =>
+        root.animate(
+          { clipPath: [`circle(0px at ${origin.x}px ${origin.y}px)`, `circle(${r}px at ${origin.x}px ${origin.y}px)`] },
+          { duration: 620, easing: 'cubic-bezier(0.24, 1, 0.4, 1)', pseudoElement: '::view-transition-new(root)' }
+        )
+      )
+      .catch(() => undefined);
+    vt.finished.finally(() => delete root.dataset['vt']);
   }
 
   private apply(theme: Theme): void {
@@ -40,6 +64,6 @@ export class ThemeService {
     } catch {
       /* ignore */
     }
-    return 'dark';
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 }

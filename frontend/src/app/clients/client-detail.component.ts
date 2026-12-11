@@ -1,9 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ClientService } from '../services/client.service';
 import { MetricService } from '../services/metric.service';
-import { Client, DASHBOARD_TEMPLATES, DashboardSummary, KNOWN_METRIC_KEYS, MetricPoint } from '../models/agency';
+import { Client, DASHBOARD_TEMPLATES, METRIC_CATALOG, DashboardSummary, KNOWN_METRIC_KEYS, MetricPoint } from '../models/agency';
 import { environment } from '../../environments/environment';
+
+import { ToastService } from '../services/toast.service';
+import { viewTransition } from '../services/fx';
 
 @Component({
   selector: 'app-client-detail',
@@ -32,8 +35,47 @@ export class ClientDetailComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private clientService: ClientService,
-    private metricService: MetricService
+    private metricService: MetricService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef
   ) {}
+
+  /** Composer is the New dashboard tile, grown open. */
+  composing = false;
+  copied = false;
+
+  setTab(tab: 'dashboards' | 'data'): void {
+    if (tab === this.tab) return;
+    viewTransition(() => {
+      this.tab = tab;
+      this.cdr.detectChanges();
+    });
+  }
+
+  setComposing(on: boolean): void {
+    viewTransition(() => {
+      this.composing = on;
+      this.cdr.detectChanges();
+    });
+  }
+
+  metricLabel(key: string): string {
+    return METRIC_CATALOG[key]?.label ?? key;
+  }
+
+  copyToken(): void {
+    const token = this.client?.ingestToken;
+    if (!token) return;
+    navigator.clipboard?.writeText(token).then(() => {
+      this.copied = true;
+      setTimeout(() => (this.copied = false), 1600);
+    });
+  }
+
+  private say(msg: string, tone: 'success' | 'info' | 'error' = 'success'): void {
+    this.ingestMsg = msg;
+    this.toast.show(msg, tone);
+  }
 
   get apiExample(): string {
     const token = this.client?.ingestToken || '<ingest-token>';
@@ -46,7 +88,7 @@ export class ClientDetailComponent implements OnInit {
   rotateToken(): void {
     this.clientService.rotateIngestToken(this.clientId).subscribe((c) => {
       this.client = c;
-      this.ingestMsg = 'Ingest token rotated — update any scripts using the old one.';
+      this.say('Ingest token rotated. Update any scripts that use the old one.', 'info');
     });
   }
 
@@ -69,7 +111,10 @@ export class ClientDetailComponent implements OnInit {
 
   createDashboard(): void {
     const name = this.newDash.name.trim();
-    if (!name) return;
+    if (!name) {
+      document.querySelector<HTMLInputElement>('#dash-name')?.focus();
+      return;
+    }
     this.clientService.createDashboard(this.clientId, name, this.newDash.template).subscribe((dash) => {
       this.router.navigate(['/app/dashboards', dash.id]);
     });
@@ -89,7 +134,7 @@ export class ClientDetailComponent implements OnInit {
       value: this.entry.value,
     };
     this.metricService.ingest(this.clientId, [point]).subscribe((r) => {
-      this.ingestMsg = `Added ${r.ingested} point.`;
+      this.say(`Added ${r.ingested} point to ${this.metricLabel(point.metricKey)}`);
       this.entry.value = null;
     });
   }
@@ -102,11 +147,11 @@ export class ClientDetailComponent implements OnInit {
     reader.onload = () => {
       const points = this.parseCsv(String(reader.result));
       if (!points.length) {
-        this.ingestMsg = 'No valid rows found. Expected columns: date, metricKey, channel, value.';
+        this.say('No valid rows found. Expected columns: date, metricKey, channel, value.', 'error');
         return;
       }
       this.metricService.ingest(this.clientId, points).subscribe((r) => {
-        this.ingestMsg = `Imported ${r.ingested} points from ${file.name}.`;
+        this.say(`Imported ${r.ingested} points from ${file.name}`);
       });
     };
     reader.readAsText(file);

@@ -1,38 +1,115 @@
 <div class="auth">
-  <div class="auth-grid" aria-hidden="true"></div>
-  <div class="auth-glow" aria-hidden="true"></div>
+  <app-art-panel class="auth-art"></app-art-panel>
 
-  <div class="auth-top">
-    <a class="brand" routerLink="/welcome"><span class="brand-mark">◤</span> HELM</a>
-    <app-theme-toggle></app-theme-toggle>
-  </div>
+  <section class="auth-col" aria-labelledby="login-title">
+    <header class="auth-top">
+      <app-brand></app-brand>
+      <app-theme-toggle></app-theme-toggle>
+    </header>
 
-  <div class="auth-card card">
-    <span class="eyebrow mono">MISSION CONTROL</span>
-    <h1 class="auth-title">Welcome back</h1>
-    <p class="auth-sub">Sign in to your terminal.</p>
+    <div class="auth-body">
+      <h1 id="login-title" class="auth-title">Sign in to <span class="brushed">HELM</span></h1>
 
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
-      <mat-form-field appearance="outline">
-        <mat-label>Username</mat-label>
-        <input matInput type="text" formControlName="username" autocomplete="username" required>
-        <mat-error *ngIf="loginForm.controls['username'].hasError('required')">Username is required.</mat-error>
-      </mat-form-field>
+      <!-- Step 1: the providers. Google and Apple first; username is one button that expands. -->
+      <div class="auth-choices" *ngIf="mode === 'choose'; else formTpl">
+        <button type="button" class="btn btn-lg auth-provider" (click)="provider('google', $event)">
+          <svg class="provider-logo" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="g-blue" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h6c-.3 1.4-1 2.5-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z" />
+            <path class="g-green" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.7H2.1v2.8C3.9 20.4 7.7 23 12 23z" />
+            <path class="g-yellow" d="M5.7 14c-.2-.7-.4-1.3-.4-2s.1-1.4.4-2V7.2H2.1C1.4 8.6 1 10.3 1 12s.4 3.4 1.1 4.8L5.7 14z" />
+            <path class="g-red" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.6 2.1 7.2L5.7 10c.9-2.7 3.4-4.6 6.3-4.6z" />
+          </svg>
+          <span>Continue with Google</span>
+          <span class="last-badge" *ngIf="lastMethod === 'google'">Last used</span>
+        </button>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Password</mat-label>
-        <input matInput type="password" formControlName="password" autocomplete="current-password" required>
-        <mat-error *ngIf="loginForm.controls['password'].hasError('required')">Password is required.</mat-error>
-      </mat-form-field>
+        <button type="button" class="btn btn-lg auth-provider auth-apple" (click)="provider('apple', $event)">
+          <svg class="provider-logo" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2.1-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z" />
+          </svg>
+          <span>Continue with Apple</span>
+          <span class="last-badge" *ngIf="lastMethod === 'apple'">Last used</span>
+        </button>
 
-      <p class="form-error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
+        <div class="auth-or" aria-hidden="true"><span>or</span></div>
 
-      <button class="btn btn-primary auth-submit" type="submit" [disabled]="submitting">
-        {{ submitting ? 'Signing in…' : 'Sign in' }}
-      </button>
-    </form>
+        <button type="button" class="btn btn-lg auth-provider auth-username" (click)="showForm()">
+          <mat-icon aria-hidden="true">person</mat-icon>
+          <span>Continue with username</span>
+          <span class="last-badge" *ngIf="lastMethod === 'username'">Last used</span>
+        </button>
+      </div>
 
-    <p class="auth-alt">No account? <a routerLink="/register">Create one</a></p>
-    <p class="auth-hint mono">demo · rishabh / password</p>
-  </div>
+      <!-- Step 2: the same button, grown into its form. -->
+      <ng-template #formTpl>
+        <form
+          #formCard
+          class="auth-form card"
+          [formGroup]="loginForm"
+          (ngSubmit)="onSubmit()"
+          novalidate
+        >
+          <div class="auth-form-head">
+            <mat-icon aria-hidden="true">person</mat-icon>
+            <span>Username and password</span>
+            <span class="last-badge" *ngIf="lastMethod === 'username'">Last used</span>
+          </div>
+
+          <label class="field">
+            <span>Username</span>
+            <input
+              id="login-username"
+              class="in"
+              type="text"
+              formControlName="username"
+              autocomplete="username"
+              required
+              [attr.aria-invalid]="loginForm.controls['username'].invalid && loginForm.controls['username'].touched"
+            />
+            <small class="field-err" *ngIf="loginForm.controls['username'].touched && loginForm.controls['username'].hasError('required')">
+              Username is required
+            </small>
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <input
+              class="in"
+              type="password"
+              formControlName="password"
+              autocomplete="current-password"
+              required
+              [attr.aria-invalid]="loginForm.controls['password'].invalid && loginForm.controls['password'].touched"
+            />
+            <small class="field-err" *ngIf="loginForm.controls['password'].touched && loginForm.controls['password'].hasError('required')">
+              Password is required
+            </small>
+          </label>
+
+          <p class="alert" role="alert" *ngIf="errorMessage">
+            <mat-icon aria-hidden="true">error</mat-icon>{{ errorMessage }}
+          </p>
+
+          <button #submitBtn class="btn btn-primary btn-lg auth-submit" type="submit" [disabled]="submitting">
+            <span class="swap">
+              <span class="a" [class.is-off]="submitting" [attr.aria-hidden]="submitting">Sign in</span>
+              <span class="b" [class.is-off]="!(submitting)" [attr.aria-hidden]="!(submitting)"><span class="spinner" aria-hidden="true"></span>Signing in</span>
+            </span>
+          </button>
+
+          <p class="auth-hint">Demo account: <span class="mono">rishabh</span> / <span class="mono">password</span></p>
+
+          <button type="button" class="auth-back ink-link" (click)="showProviders()">Other ways to sign in</button>
+        </form>
+      </ng-template>
+
+      <p class="auth-alt">New to HELM? <a class="ink-link" routerLink="/register">Create an account</a></p>
+    </div>
+
+    <footer class="auth-legal">
+      By continuing you agree to the
+      <a class="ink-link" routerLink="/legal/terms">Terms of service</a> and
+      <a class="ink-link" routerLink="/legal/privacy">Privacy policy</a>
+    </footer>
+  </section>
 </div>

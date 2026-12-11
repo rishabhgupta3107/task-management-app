@@ -1,20 +1,63 @@
+<!-- The palette: grouped commands, each with its keys. -->
 <div class="cp-backdrop" *ngIf="open()" (click)="close()">
-  <div class="cp card" (click)="$event.stopPropagation()" role="dialog" aria-label="Command palette">
+  <div class="cp glass" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Command palette">
     <div class="cp-input">
-      <mat-icon>bolt</mat-icon>
-      <input #cpInput type="text" placeholder="Type a command…" autofocus
-             [value]="query()" (input)="onInput(cpInput.value)">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input
+        #cpInput
+        type="text"
+        placeholder="Search commands"
+        aria-label="Search commands"
+        autofocus
+        [value]="query()"
+        (input)="onInput(cpInput.value)"
+      />
       <span class="kbd">esc</span>
     </div>
-    <div class="cp-list">
-      <button class="cp-item" *ngFor="let c of results; let i = index"
-              [class.active]="i === activeIndex()"
-              (mouseenter)="activeIndex.set(i)" (click)="select(c)">
-        <mat-icon>{{ c.icon }}</mat-icon>
-        <span class="cp-label">{{ c.label }}</span>
-        <span class="cp-hint mono" *ngIf="c.hint">{{ c.hint }}</span>
-      </button>
-      <p class="cp-empty" *ngIf="results.length === 0">No matching commands.</p>
+
+    <div class="cp-list" #cpList role="listbox">
+      <section class="cp-group" *ngFor="let g of groups">
+        <h3 class="cp-group-name">{{ g.name }}</h3>
+        <button
+          class="cp-item"
+          role="option"
+          *ngFor="let it of g.items"
+          [attr.data-i]="it.index"
+          [attr.aria-selected]="it.index === activeIndex()"
+          [class.active]="it.index === activeIndex()"
+          (mouseenter)="activeIndex.set(it.index)"
+          (click)="select(it.cmd)"
+        >
+          <mat-icon aria-hidden="true">{{ it.cmd.icon }}</mat-icon>
+          <span class="cp-label">{{ it.cmd.label }}</span>
+          <span class="cp-keys" *ngIf="it.cmd.keys.length">
+            <ng-container *ngFor="let k of it.cmd.keys; let last = last">
+              <span class="kbd">{{ k }}</span><span class="cp-then" *ngIf="!last">then</span>
+            </ng-container>
+          </span>
+        </button>
+      </section>
+      <p class="cp-empty" *ngIf="results.length === 0">Nothing matches “{{ query() }}”</p>
     </div>
+
+    <footer class="cp-foot" *ngIf="sheet(); else navHint">
+      <span><span class="kbd">⌘</span><span class="kbd">K</span> opens this anywhere</span>
+      <span>Single keys work when you're not typing</span>
+    </footer>
+    <ng-template #navHint>
+      <footer class="cp-foot">
+        <span><span class="kbd">↑</span><span class="kbd">↓</span> move</span>
+        <span><span class="kbd">↵</span> run</span>
+        <span><span class="kbd">?</span> all shortcuts</span>
+      </footer>
+    </ng-template>
   </div>
+</div>
+
+<!-- The chord menu: appears when G is pressed, says what the next key does. -->
+<div class="chord glass" *ngIf="chord()" role="status" aria-live="polite">
+  <span class="chord-lead"><span class="kbd">G</span> then</span>
+  <span class="chord-opt" *ngFor="let c of chordTargets">
+    <span class="kbd">{{ c.keys[1] }}</span>{{ c.label }}
+  </span>
 </div>

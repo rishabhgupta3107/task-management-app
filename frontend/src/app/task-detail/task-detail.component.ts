@@ -1,10 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Task, Subtask } from '../task';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../task-constants';
 import { ConfirmService } from '../services/confirm.service';
 import { TaskService } from '../services/task.service';
+import { ToastService } from '../services/toast.service';
+import { burst, retrigger } from '../services/fx';
 
 @Component({
   selector: 'app-task-detail',
@@ -24,13 +26,19 @@ export class TaskDetailComponent implements OnInit {
   newSubtask = '';
   createdAt?: string;
   updatedAt?: string;
+  loading = true;
+  saving = false;
+
+  @ViewChild('saveBtn') saveBtn?: ElementRef<HTMLElement>;
+  @ViewChild('formEl') formEl?: ElementRef<HTMLElement>;
 
   constructor(
     private fb: FormBuilder,
     private taskService: TaskService,
     private route: ActivatedRoute,
     private router: Router,
-    private confirmService: ConfirmService
+    private confirmService: ConfirmService,
+    private toast: ToastService
   ) {
     this.taskForm = this.fb.group({
       id: [{ value: '', disabled: true }],
@@ -65,8 +73,12 @@ export class TaskDetailComponent implements OnInit {
         this.subtasks = (task.subtasks ?? []).map((s) => ({ ...s }));
         this.createdAt = task.createdAt;
         this.updatedAt = task.updatedAt;
+        this.loading = false;
       },
-      error: (error) => console.error('Error fetching task details:', error),
+      error: () => {
+        this.loading = false;
+        this.toast.show("Couldn't load that task.", 'error');
+      },
     });
   }
 
@@ -99,31 +111,49 @@ export class TaskDetailComponent implements OnInit {
       this.newSubtask = '';
     }
   }
-  toggleSubtask(s: Subtask): void {
+  toggleSubtask(s: Subtask, event?: Event): void {
     s.done = !s.done;
+    if (s.done && event) burst(event.currentTarget as Element, 8);
+    if (s.done && this.subtasks.every((x) => x.done)) this.toast.show('Every subtask is done');
   }
   removeSubtask(index: number): void {
     this.subtasks.splice(index, 1);
   }
 
+  /** Saving is reversible, so it doesn't ask first: it saves, confirms with a pulse, and returns to the board. */
   onSubmit(): void {
     if (this.taskForm.invalid || this.taskId === null) {
       this.taskForm.markAllAsTouched();
+      retrigger(this.formEl?.nativeElement, 'shake', 450);
       return;
     }
-    this.confirmService.confirm('Save changes to this task?').subscribe((ok) => {
-      if (ok && this.taskId !== null) {
-        this.taskService.updateTask(this.taskId, this.buildTask()).subscribe(() => {
-          this.router.navigate(['/app/board']);
-        });
-      }
+    this.saving = true;
+    this.taskService.updateTask(this.taskId, this.buildTask()).subscribe({
+      next: () => {
+        retrigger(this.saveBtn?.nativeElement, 'pulse-pop', 520);
+        this.toast.show('Changes saved');
+        this.router.navigate(['/app/board']);
+      },
+      error: () => {
+        this.saving = false;
+        retrigger(this.saveBtn?.nativeElement, 'shake', 450);
+        this.toast.show("Couldn't save. Try again.", 'error');
+      },
     });
+  }
+
+  setField(name: 'status' | 'priority', value: string): void {
+    this.taskForm.controls[name].setValue(value);
+    this.taskForm.controls[name].markAsDirty();
   }
 
   deleteTask(): void {
     this.confirmService.confirm('Delete this task? This cannot be undone.', 'Delete task').subscribe((ok) => {
       if (ok && this.taskId !== null) {
-        this.taskService.deleteTask(this.taskId).subscribe(() => this.router.navigate(['/app/board']));
+        this.taskService.deleteTask(this.taskId).subscribe(() => {
+          this.toast.show('Task deleted', 'info');
+          this.router.navigate(['/app/board']);
+        });
       }
     });
   }

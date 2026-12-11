@@ -1,33 +1,40 @@
-<div class="widget card" [class.is-kpi]="widget.type === 'KPI'">
-  <div class="w-head">
-    <span class="w-title">{{ widget.title }}</span>
-    <button *ngIf="!readonly" class="w-del" (click)="remove.emit()" aria-label="Remove widget">
-      <mat-icon>close</mat-icon>
+<article class="widget" [class.is-kpi]="widget.type === 'KPI'">
+  <header class="w-head">
+    <h3 class="w-title">{{ widget.title }}</h3>
+    <button *ngIf="!readonly" class="w-del btn btn-quiet btn-icon btn-sm" type="button" (click)="remove.emit()" [attr.aria-label]="'Remove ' + widget.title">
+      <mat-icon aria-hidden="true">close</mat-icon>
     </button>
-  </div>
+  </header>
 
   <ng-container [ngSwitch]="widget.type">
+    <!-- A number, its label and what it compares to -->
     <div *ngSwitchCase="'KPI'" class="kpi-body">
-      <span class="kpi-value">{{ formatted }}</span>
+      <span class="kpi-value num" [countUp]="kpiValue" [countFormat]="fmtFn"></span>
       <span class="kpi-delta" *ngIf="hasDelta" [class.up]="delta >= 0" [class.down]="delta < 0">
-        {{ delta >= 0 ? '▲' : '▼' }} {{ delta >= 0 ? delta : -delta }}%
-        <span class="kpi-delta-note">vs prior period</span>
+        <mat-icon aria-hidden="true">{{ delta >= 0 ? 'trending_up' : 'trending_down' }}</mat-icon>
+        <span class="num">{{ delta >= 0 ? '+' : '−' }}{{ delta >= 0 ? delta : -delta }}%</span>
+        <span class="kpi-delta-note">vs first half of the range</span>
       </span>
-      <span class="kpi-metric mono">{{ metricLabel(widget.metricKey) }}</span>
+      <span class="kpi-metric">{{ metricLabel(widget.metricKey) }}</span>
     </div>
 
     <div *ngSwitchCase="'TABLE'" class="table-body">
-      <div class="t-row t-head mono">
-        <span>DATE</span><span>{{ metricLabel(widget.metricKey) }}</span>
-      </div>
-      <div class="t-row" *ngFor="let r of tableRows">
-        <span class="mono">{{ r.date }}</span><span>{{ fmt(r.value) }}</span>
-      </div>
-      <div class="t-empty" *ngIf="tableRows.length === 0">No data yet</div>
+      <table class="tbl">
+        <thead>
+          <tr><th>Date</th><th class="r">{{ metricLabel(widget.metricKey) }}</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of tableRows">
+            <td class="num muted">{{ r.date | date: 'd MMM' }}</td>
+            <td class="num r">{{ fmt(r.value) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="t-empty" *ngIf="tableRows.length === 0">No data yet</p>
     </div>
 
     <div *ngSwitchDefault class="chart-body">
-      <canvas #canvas></canvas>
+      <canvas #canvas role="img" [attr.aria-label]="widget.title"></canvas>
     </div>
   </ng-container>
-</div>
+</article>

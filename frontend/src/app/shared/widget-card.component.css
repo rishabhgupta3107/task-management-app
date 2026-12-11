@@ -1,40 +1,144 @@
-:host { display: block; height: 100%; }
-.widget {
+:host {
+  display: block;
   height: 100%;
-  padding: 16px 18px;
+}
+.widget {
+  position: relative;
   display: flex;
   flex-direction: column;
+  height: 100%;
+  padding: var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.widget:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
 }
 .w-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  gap: var(--sp-2);
+  min-height: 28px;
 }
-.w-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.w-title {
+  font-family: var(--font-sans);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
 .w-del {
-  border: none; background: transparent; color: var(--text-faint);
-  cursor: pointer; display: inline-flex; opacity: 0; transition: opacity var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+  opacity: 0;
 }
-.widget:hover .w-del { opacity: 1; }
-.w-del:hover { color: var(--prio-high); }
-.w-del mat-icon { font-size: 16px; width: 16px; height: 16px; }
+.widget:hover .w-del,
+.w-del:focus-visible {
+  opacity: 1;
+}
+.w-del:hover {
+  color: var(--danger);
+}
 
-/* KPI */
-.is-kpi { justify-content: center; }
-.kpi-body { display: flex; flex-direction: column; gap: 4px; }
-.kpi-value { font-size: 32px; font-weight: 700; color: var(--text); line-height: 1.05; letter-spacing: -0.02em; }
-.kpi-delta { font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-.kpi-delta.up { color: var(--status-done); }
-.kpi-delta.down { color: var(--prio-high); }
-.kpi-delta-note { color: var(--text-faint); font-weight: 400; }
-.kpi-metric { font-size: 10px; letter-spacing: 0.1em; color: var(--text-faint); margin-top: 2px; }
-
-/* Charts */
-.chart-body { position: relative; flex: 1; min-height: 180px; }
-
-/* Table */
-.table-body { flex: 1; overflow-y: auto; max-height: 240px; }
-.t-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 7px 2px; border-bottom: 1px solid var(--grid-line); font-size: 13px; color: var(--text); }
-.t-head { font-size: 10px; letter-spacing: 0.08em; color: var(--text-faint); border-bottom: 1px solid var(--border); }
-.t-empty { padding: 20px; text-align: center; color: var(--text-faint); font-size: 13px; }
+/* KPI: the number flips up into place, then counts. */
+.kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: auto;
+  perspective: 400px;
+}
+.kpi-value {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  line-height: 1.05;
+  transform-origin: 50% 100%;
+  animation: kpi-flip 620ms var(--ease-overshoot) 120ms both;
+}
+.kpi-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t-xs);
+  font-weight: 500;
+}
+.kpi-delta mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+.kpi-delta.up {
+  color: var(--fresh);
+}
+.kpi-delta.down {
+  color: var(--danger);
+}
+.kpi-delta-note {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+.kpi-metric {
+  font-size: var(--t-xs);
+  color: var(--text-faint);
+}
+.chart-body {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+  margin-top: var(--sp-3);
+}
+.table-body {
+  margin-top: var(--sp-3);
+  overflow: auto;
+}
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+.tbl th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: var(--t-xs);
+  padding: 0 0 var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+.tbl td {
+  height: 34px;
+  border-bottom: 1px solid var(--border);
+}
+.tbl tr:last-child td {
+  border-bottom: 0;
+}
+.r {
+  text-align: right;
+}
+.t-empty {
+  padding: var(--sp-6) 0;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: var(--t-sm);
+}
+@keyframes kpi-flip {
+  from {
+    opacity: 0;
+    transform: rotateX(-80deg) translateY(8px);
+  }
+}
+@media print {
+  .widget {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  .kpi-value {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi-value {
+    animation: none;
+  }
+}

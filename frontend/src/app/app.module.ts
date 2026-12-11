@@ -46,6 +46,15 @@ import { MatNativeDateModule, MAT_DATE_LOCALE } from '@angular/material/core';
 import { TitleStrategy } from '@angular/router';
 import { NotFoundComponent } from './not-found/not-found.component';
 import { TemplatePageTitleStrategy } from './services/title-strategy.service';
+import { MatIconRegistry } from '@angular/material/icon';
+import { ToastHostComponent } from './shared/toast-host.component';
+import { SendIconComponent } from './shared/send-icon.component';
+import { HairlineComponent } from './shared/hairline.component';
+import { CountUpDirective } from './shared/count-up.directive';
+import { LabelPipe } from './shared/label.pipe';
+import { BrandComponent } from './shared/brand.component';
+import { LegalComponent } from './legal/legal.component';
+import { ArtPanelComponent } from './shared/art-panel.component';
 
 @NgModule({
   declarations: [
@@ -72,6 +81,14 @@ import { TemplatePageTitleStrategy } from './services/title-strategy.service';
     PublicDashboardComponent,
     WidgetCardComponent,
     NotFoundComponent,
+    ToastHostComponent,
+    SendIconComponent,
+    HairlineComponent,
+    CountUpDirective,
+    LabelPipe,
+    BrandComponent,
+    LegalComponent,
+    ArtPanelComponent,
   ],
   imports: [
     HttpClientModule,
@@ -105,4 +122,9 @@ import { TemplatePageTitleStrategy } from './services/title-strategy.service';
   ],
   bootstrap: [AppComponent],
 })
-export class AppModule {}
+export class AppModule {
+  constructor(icons: MatIconRegistry) {
+    // One icon set everywhere: Material Symbols Rounded (loaded in index.html).
+    icons.setDefaultFontSetClass('material-symbols-rounded');
+  }
+}

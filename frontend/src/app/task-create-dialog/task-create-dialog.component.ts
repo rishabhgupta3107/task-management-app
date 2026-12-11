@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
-import { ConfirmService } from '../services/confirm.service';
+import { retrigger } from '../services/fx';
 import { TeamService } from '../services/team.service';
 import { Task } from '../task';
 import { TeamMember } from '../models/user-profile';
@@ -22,14 +22,15 @@ export class TaskCreateDialogComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private dialogRef: MatDialogRef<TaskCreateDialogComponent, Task>,
-    private confirmService: ConfirmService,
-    private teamService: TeamService
+    private teamService: TeamService,
+    private host: ElementRef<HTMLElement>
   ) {
     this.taskForm = this.fb.group({
       title: ['', [Validators.required, Validators.maxLength(100)]],
       description: ['', [Validators.required, Validators.maxLength(1000)]],
-      status: ['', Validators.required],
-      priority: ['', Validators.required],
+      // Sensible defaults: most new work starts as to do, at medium priority.
+      status: ['TO_DO', Validators.required],
+      priority: ['MEDIUM', Validators.required],
       dueDate: [null, [Validators.required, futureDateValidator]],
       assigneeUsername: [null],
     });
@@ -46,13 +47,15 @@ export class TaskCreateDialogComponent implements OnInit {
   submit(): void {
     if (this.taskForm.invalid) {
       this.taskForm.markAllAsTouched();
+      retrigger(this.host.nativeElement.querySelector('form'), 'shake', 450);
       return;
     }
-    this.confirmService.confirm('Create this task?').subscribe((confirmed) => {
-      if (confirmed) {
-        this.dialogRef.close(toTask(this.taskForm.value));
-      }
-    });
+    // Creating is easy to undo (delete), so it doesn't ask first.
+    this.dialogRef.close(toTask(this.taskForm.value));
+  }
+
+  setField(name: 'status' | 'priority', value: string): void {
+    this.taskForm.controls[name].setValue(value);
   }
 
   cancel(): void {

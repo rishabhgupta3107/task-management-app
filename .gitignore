@@ -40,3 +40,9 @@ build/
 
 # Local-only Claude Code skills (tooling, not app code)
 .claude/skills/
+
+# Local-only AI skill folders (tooling, not app code)
+.agents/
+.opencode/
+.copilot/
+.skills/

@@ -14,11 +14,12 @@ export class ShellComponent implements OnInit {
   profile = signal<UserProfile | null>(null);
   navOpen = signal(false);
 
+  /** Grouped by what they're about: the agency's clients, then the team's own work. */
   readonly nav = [
-    { path: '/app/clients', icon: 'apartment', label: 'Clients' },
-    { path: '/app/focus', icon: 'bolt', label: 'Focus' },
-    { path: '/app/board', icon: 'grid_view', label: 'Board' },
-    { path: '/app/analytics', icon: 'insights', label: 'Analytics' },
+    { path: '/app/clients', icon: 'apartment', label: 'Clients', keys: 'G C' },
+    { path: '/app/focus', icon: 'bolt', label: 'Focus', keys: 'G F' },
+    { path: '/app/board', icon: 'view_kanban', label: 'Board', keys: 'G B' },
+    { path: '/app/analytics', icon: 'insights', label: 'Analytics', keys: 'G A' },
   ];
 
   constructor(
@@ -37,6 +38,10 @@ export class ShellComponent implements OnInit {
 
   newTask(): void {
     this.router.navigate(['/app/board'], { queryParams: { new: '1' } });
+  }
+
+  openShortcuts(): void {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
   }
 
   openPalette(): void {

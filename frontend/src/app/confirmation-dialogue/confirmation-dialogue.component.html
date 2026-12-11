@@ -1,8 +1,11 @@
-<h2 mat-dialog-title class="dialog-title">{{ data.title || 'Please confirm' }}</h2>
-<mat-dialog-content class="dialog-content">
-  {{ data.message }}
-</mat-dialog-content>
-<mat-dialog-actions class="dialog-actions">
-  <button class="btn btn-ghost" type="button" (click)="onNoClick()">Cancel</button>
-  <button class="btn btn-primary" [mat-dialog-close]="true">Confirm</button>
-</mat-dialog-actions>
+<div class="cd" [class.is-danger]="danger">
+  <span class="cd-icon" aria-hidden="true"><mat-icon>{{ danger ? 'delete' : 'help' }}</mat-icon></span>
+  <h2 mat-dialog-title class="cd-title">{{ data.title || 'Please confirm' }}</h2>
+  <mat-dialog-content class="cd-message">{{ data.message }}</mat-dialog-content>
+  <div class="cd-actions">
+    <button class="btn btn-quiet" type="button" (click)="onNoClick()">Cancel</button>
+    <button class="btn" [class.btn-danger]="danger" [class.btn-primary]="!danger" [mat-dialog-close]="true" cdkFocusInitial>
+      {{ data.title || 'Confirm' }}
+    </button>
+  </div>
+</div>

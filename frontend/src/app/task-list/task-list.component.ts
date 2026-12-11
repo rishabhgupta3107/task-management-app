@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
@@ -7,6 +7,8 @@ import { ConfirmService } from '../services/confirm.service';
 import { Task, TaskStatus } from '../task';
 import { dueLabel, urgencyScore } from '../services/urgency';
 import { TaskCreateDialogComponent } from '../task-create-dialog/task-create-dialog.component';
+import { ToastService } from '../services/toast.service';
+import { burst, viewTransition } from '../services/fx';
 
 type View = 'board' | 'list';
 type SortDir = 'asc' | 'desc' | '';
@@ -26,6 +28,17 @@ interface Column {
 export class TaskListComponent implements OnInit {
   view: View = 'board';
   loading = true;
+  /** A card is being dragged: the other columns dim so the target stands out. */
+  dragging = false;
+  failed = false;
+
+  readonly sortColumns = [
+    { key: 'id', label: 'ID' },
+    { key: 'title', label: 'Task' },
+    { key: 'status', label: 'Status' },
+    { key: 'priority', label: 'Priority' },
+    { key: 'dueDate', label: 'Due' },
+  ];
 
   private all: Task[] = [];
   searchKeyword = '';
@@ -48,7 +61,9 @@ export class TaskListComponent implements OnInit {
     private confirmService: ConfirmService,
     private dialog: MatDialog,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -60,13 +75,17 @@ export class TaskListComponent implements OnInit {
 
   load(): void {
     this.loading = true;
+    this.failed = false;
     this.taskService.getTasks(0, 200).subscribe({
       next: (page) => {
         this.all = page.content;
         this.rebuild();
         this.loading = false;
       },
-      error: () => (this.loading = false),
+      error: () => {
+        this.loading = false;
+        this.failed = true;
+      },
     });
   }
 
@@ -114,8 +133,13 @@ export class TaskListComponent implements OnInit {
     };
   }
 
+  /** Board and list morph into each other rather than swapping. */
   setView(view: View): void {
-    this.view = view;
+    if (view === this.view) return;
+    viewTransition(() => {
+      this.view = view;
+      this.cdr.detectChanges();
+    });
   }
 
   applyFilter(value: string): void {
@@ -146,7 +170,20 @@ export class TaskListComponent implements OnInit {
     const updated = { ...task, status: target.key };
     task.status = target.key;
     this.all = this.all.map((t) => (t.id === task.id ? updated : t));
-    this.taskService.updateTask(task.id, updated).subscribe({ error: () => this.load() });
+    if (target.key === 'DONE') {
+      // Finishing something gets a small celebration where the card landed.
+      setTimeout(() => {
+        const el = document.querySelector(`#${target.id} [data-id="${task.id}"]`);
+        if (el) burst(el, 14);
+      });
+      this.toast.show(`Done: ${task.title}`);
+    }
+    this.taskService.updateTask(task.id, updated).subscribe({
+      error: () => {
+        this.toast.show("Couldn't move that task. The board was reloaded.", 'error');
+        this.load();
+      },
+    });
   }
 
   countDone(task: Task): number {
@@ -162,7 +199,10 @@ export class TaskListComponent implements OnInit {
     if (task.id === undefined) return;
     this.confirmService.confirm('Delete this task? This cannot be undone.', 'Delete task').subscribe((ok) => {
       if (ok && task.id !== undefined) {
-        this.taskService.deleteTask(task.id).subscribe(() => this.load());
+        this.taskService.deleteTask(task.id).subscribe(() => {
+          this.toast.show('Task deleted', 'info');
+          this.load();
+        });
       }
     });
   }
@@ -173,7 +213,10 @@ export class TaskListComponent implements OnInit {
       .afterClosed()
       .subscribe((task: Task | undefined) => {
         if (task) {
-          this.taskService.createTask(task).subscribe(() => this.load());
+          this.taskService.createTask(task).subscribe(() => {
+            this.toast.show(`Created: ${task.title}`);
+            this.load();
+          });
         }
       });
   }

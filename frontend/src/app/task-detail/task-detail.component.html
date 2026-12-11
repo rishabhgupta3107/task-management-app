@@ -1,120 +1,170 @@
-<div class="detail">
+<div class="page">
   <header class="detail-top">
-    <button class="btn btn-ghost back" type="button" (click)="navigateBack()">
-      <mat-icon>arrow_back</mat-icon> Board
-    </button>
-    <span class="detail-id mono" *ngIf="taskId !== null">TASK #{{ taskId }}</span>
+    <a class="btn btn-quiet back" routerLink="/app/board">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon>Board
+    </a>
+    <span class="detail-id num" *ngIf="taskId !== null">Task {{ taskId }}</span>
   </header>
 
-  <form [formGroup]="taskForm" (ngSubmit)="onSubmit()" novalidate class="detail-grid">
-    <!-- Main -->
-    <div class="main-card card">
-      <span class="eyebrow mono">EDIT TASK</span>
+  <div class="skeleton detail-skel" *ngIf="loading"></div>
 
-      <mat-form-field appearance="outline" class="full">
-        <mat-label>Title</mat-label>
-        <input matInput formControlName="title">
-        <mat-error *ngIf="taskForm.controls['title'].hasError('required')">Title is required.</mat-error>
-        <mat-error *ngIf="taskForm.controls['title'].hasError('maxlength')">Max 100 characters.</mat-error>
-      </mat-form-field>
+  <form #formEl *ngIf="!loading" [formGroup]="taskForm" (ngSubmit)="onSubmit()" novalidate class="detail-grid">
+    <!-- What the task is -->
+    <section class="main card">
+      <label class="visually-hidden" for="task-title">Title</label>
+      <input
+        id="task-title"
+        class="title-input"
+        formControlName="title"
+        placeholder="Task title"
+        [attr.aria-invalid]="taskForm.controls['title'].invalid && taskForm.controls['title'].touched"
+      />
+      <small class="field-err" *ngIf="taskForm.controls['title'].touched && taskForm.controls['title'].hasError('required')">Title is required</small>
+      <small class="field-err" *ngIf="taskForm.controls['title'].hasError('maxlength')">At most 100 characters</small>
 
-      <mat-form-field appearance="outline" class="full">
-        <mat-label>Description</mat-label>
-        <textarea matInput rows="5" formControlName="description"></textarea>
-        <mat-error *ngIf="taskForm.controls['description'].hasError('required')">Description is required.</mat-error>
-        <mat-error *ngIf="taskForm.controls['description'].hasError('maxlength')">Max 1000 characters.</mat-error>
-      </mat-form-field>
+      <label class="field">
+        <span>Description</span>
+        <textarea
+          class="in area"
+          rows="6"
+          formControlName="description"
+          [attr.aria-invalid]="taskForm.controls['description'].invalid && taskForm.controls['description'].touched"
+        ></textarea>
+        <small class="field-err" *ngIf="taskForm.controls['description'].touched && taskForm.controls['description'].hasError('required')">Description is required</small>
+        <small class="field-err" *ngIf="taskForm.controls['description'].hasError('maxlength')">At most 1000 characters</small>
+      </label>
 
-      <!-- Subtasks -->
+      <!-- Subtasks: the steps, in order -->
       <div class="subtasks">
-        <div class="sub-head">
-          <span class="section-label mono">SUBTASKS</span>
-          <span class="sub-progress mono" *ngIf="subtasks.length">{{ subtaskProgress }}%</span>
+        <h2 class="section-title">
+          <mat-icon aria-hidden="true">checklist</mat-icon>Subtasks
+          <span class="sub-progress num" *ngIf="subtasks.length">{{ subtaskProgress }}%</span>
+        </h2>
+        <div class="progress" *ngIf="subtasks.length" aria-hidden="true">
+          <span [style.transform]="'scaleX(' + subtaskProgress / 100 + ')'"></span>
         </div>
-        <div class="progress-bar" *ngIf="subtasks.length">
-          <span [style.width.%]="subtaskProgress"></span>
-        </div>
-        <div class="sub-list">
-          <div class="sub-item" *ngFor="let s of subtasks; let i = index">
-            <button type="button" class="sub-check" [class.done]="s.done" (click)="toggleSubtask(s)">
-              <mat-icon>{{ s.done ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+        <ul class="sub-list">
+          <li class="sub-item" *ngFor="let s of subtasks; let i = index" [class.done]="s.done">
+            <button type="button" class="sub-check" (click)="toggleSubtask(s, $event)" [attr.aria-pressed]="s.done" [attr.aria-label]="(s.done ? 'Reopen ' : 'Finish ') + s.title">
+              <span class="swap">
+                <mat-icon class="a" [class.is-off]="s.done" aria-hidden="true">radio_button_unchecked</mat-icon>
+                <mat-icon class="b" [class.is-off]="!(s.done)" aria-hidden="true">check_circle</mat-icon>
+              </span>
             </button>
-            <span class="sub-title" [class.done]="s.done">{{ s.title }}</span>
-            <button type="button" class="sub-del" (click)="removeSubtask(i)"><mat-icon>close</mat-icon></button>
-          </div>
-        </div>
-        <div class="sub-add">
-          <input type="text" [(ngModel)]="newSubtask" [ngModelOptions]="{standalone: true}"
-                 placeholder="Add a subtask…" (keyup.enter)="addSubtask()">
-          <button type="button" class="btn btn-ghost" (click)="addSubtask()"><mat-icon>add</mat-icon></button>
+            <span class="sub-title">{{ s.title }}</span>
+            <button type="button" class="sub-del btn btn-quiet btn-icon btn-sm" (click)="removeSubtask(i)" [attr.aria-label]="'Remove ' + s.title">
+              <mat-icon aria-hidden="true">close</mat-icon>
+            </button>
+          </li>
+        </ul>
+        <div class="add-row">
+          <input
+            class="in"
+            type="text"
+            [(ngModel)]="newSubtask"
+            [ngModelOptions]="{ standalone: true }"
+            placeholder="Add a subtask"
+            aria-label="Add a subtask"
+            (keydown.enter)="$event.preventDefault(); addSubtask()"
+          />
+          <button type="button" class="btn btn-icon" (click)="addSubtask()" aria-label="Add subtask">
+            <mat-icon aria-hidden="true">add</mat-icon>
+          </button>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Side -->
-    <div class="side">
-      <div class="card side-card">
-        <div class="grid-2">
-          <mat-form-field appearance="outline">
-            <mat-label>Status</mat-label>
-            <mat-select formControlName="status">
-              <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Priority</mat-label>
-            <mat-select formControlName="priority">
-              <mat-option *ngFor="let p of priorities" [value]="p">{{ p }}</mat-option>
-            </mat-select>
-          </mat-form-field>
+    <!-- Where it stands -->
+    <aside class="side">
+      <section class="card side-card">
+        <div class="field">
+          <span id="status-label">Status</span>
+          <div class="seg full" role="radiogroup" aria-labelledby="status-label">
+            <button
+              type="button"
+              role="radio"
+              *ngFor="let s of statuses"
+              [class.active]="taskForm.value.status === s"
+              [attr.aria-checked]="taskForm.value.status === s"
+              (click)="setField('status', s)"
+            >{{ s | label }}</button>
+          </div>
         </div>
-        <mat-form-field appearance="outline" class="full">
-          <mat-label>Due date</mat-label>
-          <input matInput [matDatepicker]="picker" formControlName="dueDate">
-          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+
+        <div class="field">
+          <span id="priority-label">Priority</span>
+          <div class="seg full" role="radiogroup" aria-labelledby="priority-label">
+            <button
+              type="button"
+              role="radio"
+              *ngFor="let p of priorities"
+              [class.active]="taskForm.value.priority === p"
+              [attr.aria-checked]="taskForm.value.priority === p"
+              (click)="setField('priority', p)"
+            >{{ p | label }}</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Due date</span>
+          <div class="in-with-btn">
+            <input class="in" [matDatepicker]="picker" formControlName="dueDate" placeholder="DD/MM/YYYY" aria-label="Due date"
+              [attr.aria-invalid]="dueDate?.invalid && dueDate?.touched" />
+            <mat-datepicker-toggle [for]="picker"></mat-datepicker-toggle>
+          </div>
           <mat-datepicker #picker></mat-datepicker>
-          <mat-error *ngIf="dueDate?.hasError('required')">Due date is required.</mat-error>
-          <mat-error *ngIf="dueDate?.hasError('invalidDate')">Must be in the future.</mat-error>
-        </mat-form-field>
-
-        <!-- Tags -->
-        <span class="section-label mono">TAGS</span>
-        <div class="tag-list">
-          <span class="tag" *ngFor="let tag of tags">
-            #{{ tag }}
-            <button type="button" (click)="removeTag(tag)"><mat-icon>close</mat-icon></button>
-          </span>
-          <span class="tag-empty" *ngIf="tags.length === 0">No tags yet</span>
+          <small class="field-err" *ngIf="dueDate?.touched && dueDate?.hasError('required')">Due date is required</small>
+          <small class="field-err" *ngIf="dueDate?.hasError('invalidDate')">Pick a date in the future</small>
         </div>
-        <div class="tag-add">
-          <input type="text" [(ngModel)]="newTag" [ngModelOptions]="{standalone: true}"
-                 placeholder="Add tag…" (keyup.enter)="addTag()">
-          <button type="button" class="btn btn-ghost" (click)="addTag()"><mat-icon>add</mat-icon></button>
-        </div>
-      </div>
 
-      <div class="card side-card activity" *ngIf="createdAt || updatedAt">
-        <span class="section-label mono">ACTIVITY</span>
-        <div class="timeline">
-          <div class="tl-item" *ngIf="createdAt">
-            <span class="tl-dot"></span>
-            <span class="tl-text">Created</span>
-            <span class="tl-time mono">{{ createdAt | date:'MMM d, y · HH:mm' }}</span>
+        <div class="field">
+          <span>Tags</span>
+          <div class="tag-list">
+            <span class="tag pop-in" *ngFor="let tag of tags">
+              {{ tag }}
+              <button type="button" (click)="removeTag(tag)" [attr.aria-label]="'Remove tag ' + tag"><mat-icon aria-hidden="true">close</mat-icon></button>
+            </span>
+            <span class="faint tag-empty" *ngIf="tags.length === 0">No tags yet</span>
           </div>
-          <div class="tl-item" *ngIf="updatedAt">
-            <span class="tl-dot accent"></span>
-            <span class="tl-text">Last updated</span>
-            <span class="tl-time mono">{{ updatedAt | date:'MMM d, y · HH:mm' }}</span>
+          <div class="add-row">
+            <input
+              class="in"
+              type="text"
+              [(ngModel)]="newTag"
+              [ngModelOptions]="{ standalone: true }"
+              placeholder="Add a tag"
+              aria-label="Add a tag"
+              (keydown.enter)="$event.preventDefault(); addTag()"
+            />
+            <button type="button" class="btn btn-icon" (click)="addTag()" aria-label="Add tag">
+              <mat-icon aria-hidden="true">add</mat-icon>
+            </button>
           </div>
         </div>
-      </div>
+      </section>
+
+      <details class="fold card side-card activity" *ngIf="createdAt || updatedAt">
+        <summary>
+          <mat-icon aria-hidden="true">history</mat-icon>Activity
+          <mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
+        </summary>
+        <ol class="fold-body timeline">
+          <li *ngIf="createdAt"><span class="tl-dot"></span>Created<time class="num faint">{{ createdAt | date: 'd MMM y, HH:mm' }}</time></li>
+          <li *ngIf="updatedAt"><span class="tl-dot accent"></span>Last updated<time class="num faint">{{ updatedAt | date: 'd MMM y, HH:mm' }}</time></li>
+        </ol>
+      </details>
 
       <div class="detail-actions">
-        <button class="btn btn-primary" type="submit">Save changes</button>
-        <button class="btn danger" type="button" (click)="deleteTask()">
-          <mat-icon>delete_outline</mat-icon>
+        <button #saveBtn class="btn btn-primary btn-lg" type="submit" [disabled]="saving">
+          <span class="swap save-swap">
+            <span class="a" [class.is-off]="saving" [attr.aria-hidden]="saving">Save changes</span>
+            <span class="b" [class.is-off]="!(saving)" [attr.aria-hidden]="!(saving)"><span class="spinner" aria-hidden="true"></span>Saving</span>
+          </span>
+        </button>
+        <button class="btn btn-danger btn-lg btn-icon" type="button" (click)="deleteTask()" aria-label="Delete task" title="Delete task">
+          <mat-icon aria-hidden="true">delete</mat-icon>
         </button>
       </div>
-    </div>
+    </aside>
   </form>
 </div>

@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { UserService } from '../services/user.service';
 import { UserProfile, orgRoleLabel } from '../models/user-profile';
+import { ToastService } from '../services/toast.service';
+import { retrigger, viewTransition } from '../services/fx';
 
 @Component({
   selector: 'app-profile',
@@ -26,7 +28,12 @@ export class ProfileComponent implements OnInit {
     'UTC+13:00', 'UTC+14:00',
   ];
 
-  constructor(private fb: FormBuilder, private userService: UserService) {
+  constructor(
+    private fb: FormBuilder,
+    private userService: UserService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef
+  ) {
     this.form = this.fb.group({
       fullName: ['', [Validators.maxLength(100)]],
       email: ['', [Validators.email]],
@@ -61,7 +68,7 @@ export class ProfileComponent implements OnInit {
   }
 
   get memberSince(): string {
-    if (!this.profile?.createdAt) return '—';
+    if (!this.profile?.createdAt) return 'Unknown';
     return new Date(this.profile.createdAt).toLocaleDateString(undefined, {
       year: 'numeric',
       month: 'long',
@@ -70,17 +77,24 @@ export class ProfileComponent implements OnInit {
 
   startEdit(): void {
     if (this.profile) this.patch(this.profile);
-    this.editing = true;
     this.message = '';
+    viewTransition(() => {
+      this.editing = true;
+      this.cdr.detectChanges();
+    });
   }
 
   cancel(): void {
-    this.editing = false;
+    viewTransition(() => {
+      this.editing = false;
+      this.cdr.detectChanges();
+    });
   }
 
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      retrigger(document.querySelector('.edit'), 'shake', 450);
       return;
     }
     this.saving = true;
@@ -97,14 +111,19 @@ export class ProfileComponent implements OnInit {
       })
       .subscribe({
         next: (p) => {
-          this.profile = p;
           this.saving = false;
-          this.editing = false;
-          this.message = 'Profile updated.';
+          this.message = 'Profile updated';
+          this.toast.show('Profile updated');
+          viewTransition(() => {
+            this.profile = p;
+            this.editing = false;
+            this.cdr.detectChanges();
+          });
         },
         error: () => {
           this.saving = false;
-          this.message = 'Could not save. Please try again.';
+          this.message = "Couldn't save. Try again.";
+          this.toast.show("Couldn't save your profile. Try again.", 'error');
         },
       });
   }

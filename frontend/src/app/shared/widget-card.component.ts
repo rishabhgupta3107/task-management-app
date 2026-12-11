@@ -12,6 +12,7 @@ import {
 import { Chart, registerables } from 'chart.js';
 import { MetricPoint, Widget, formatMetric, metricLabel } from '../models/agency';
 import { byChannel, prettyChannel, seriesFor, widgetValue } from '../services/metric-util';
+import { cssColor, reducedMotion, resolveColor } from '../services/fx';
 
 Chart.register(...registerables);
 
@@ -31,6 +32,9 @@ export class WidgetCardComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   metricLabel = metricLabel;
   formatted = '';
+  /** The KPI as a number, so it can count up; fmtFn formats each frame. */
+  kpiValue = 0;
+  readonly fmtFn = (n: number) => this.fmt(n);
   delta = 0;
   hasDelta = false;
   tableRows: { date: string; value: number }[] = [];
@@ -57,9 +61,9 @@ export class WidgetCardComponent implements AfterViewInit, OnChanges, OnDestroy 
     return formatMetric(this.widget?.metricKey, value);
   }
 
+  /** The client's brand colour when set, otherwise the app accent. */
   private accentColor(): string {
-    if (this.accent) return this.accent;
-    return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6e8bff';
+    return this.accent ? resolveColor(this.accent) : cssColor('--accent');
   }
 
   private compute(): void {
@@ -67,7 +71,8 @@ export class WidgetCardComponent implements AfterViewInit, OnChanges, OnDestroy 
     const series = seriesFor(this.points, this.widget.metricKey);
 
     if (this.widget.type === 'KPI') {
-      this.formatted = this.fmt(widgetValue(this.widget, this.points));
+      this.kpiValue = widgetValue(this.widget, this.points);
+      this.formatted = this.fmt(this.kpiValue);
       // trend: second half vs first half of the window
       if (series.length >= 4) {
         const mid = Math.floor(series.length / 2);
@@ -94,21 +99,26 @@ export class WidgetCardComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.chart?.destroy();
 
     const accent = this.accentColor();
-    const grid = getComputedStyle(document.documentElement).getPropertyValue('--border').trim();
-    const text = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim();
-    Chart.defaults.color = text;
-    Chart.defaults.font.family = "'Inter', sans-serif";
+    const grid = cssColor('--border');
+    Chart.defaults.color = cssColor('--text-muted');
+    Chart.defaults.font.family = getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim();
+    Chart.defaults.font.size = 11;
+    Chart.defaults.animation = reducedMotion() ? false : { duration: 900, easing: 'easeOutQuart' };
 
     if (this.widget.type === 'DONUT') {
       const groups = byChannel(this.points, this.widget.metricKey);
-      const palette = [accent, '#a06bff', '#3fb950', '#f5a623', '#ff5c5c', '#00b8d9'];
+      // Channels: the brand colour leads, the rest are the palette's named hues.
+      const palette = [accent, cssColor('--pop'), cssColor('--fresh'), cssColor('--warn'), cssColor('--text-faint'), cssColor('--danger')];
       this.chart = new Chart(this.canvas.nativeElement, {
         type: 'doughnut',
         data: {
           labels: groups.map((g) => prettyChannel(g.channel)),
           datasets: [{ data: groups.map((g) => Math.round(g.value)), backgroundColor: palette, borderWidth: 0 }],
         },
-        options: { cutout: '65%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } } } },
+        options: {
+          cutout: '70%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, padding: 12, usePointStyle: true } } },
+        },
       });
       return;
     }
@@ -123,15 +133,19 @@ export class WidgetCardComponent implements AfterViewInit, OnChanges, OnDestroy 
           {
             data,
             borderColor: accent,
-            backgroundColor: this.widget.type === 'BAR' ? accent : 'transparent',
-            borderRadius: 5,
+            backgroundColor: this.widget.type === 'BAR' ? accent : resolveColor(accent, 0.12),
+            fill: this.widget.type !== 'BAR' ? 'origin' : false,
+            borderRadius: 6,
+            borderSkipped: false,
             tension: 0.35,
             pointRadius: 0,
             borderWidth: 2,
+            pointHoverRadius: 4,
           },
         ],
       },
       options: {
+        interaction: { mode: 'index', intersect: false },
         plugins: { legend: { display: false } },
         scales: {
           x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },

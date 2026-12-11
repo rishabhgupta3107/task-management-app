@@ -1,85 +1,80 @@
-<div class="team">
-  <div class="head">
+<div class="page">
+  <header class="page-head">
     <div>
-      <span class="eyebrow mono">TEAM</span>
-      <h1>Your team</h1>
+      <h1 class="page-title">Team</h1>
+      <p class="page-sub" *ngIf="canManage"><span class="num" [countUp]="members.length"></span> people report to you</p>
     </div>
+  </header>
+
+  <div class="skeleton team-skel" *ngIf="loading"></div>
+
+  <div class="empty" *ngIf="!loading && !canManage">
+    <mat-icon aria-hidden="true">lock</mat-icon>
+    <h3>Managers and team leads only</h3>
+    <p class="muted">You need a Manager or Team Lead role to manage a team.</p>
   </div>
 
-  <!-- No permission -->
-  <div class="notice card" *ngIf="!loading && !canManage">
-    <mat-icon>lock</mat-icon>
-    <p>You need a Manager or Team Lead role to manage a team.</p>
-  </div>
+  <ng-container *ngIf="!loading && canManage">
+    <form class="add-member card" (ngSubmit)="addMember()">
+      <mat-icon aria-hidden="true">person_add</mat-icon>
+      <input class="in" type="text" name="newMember" [(ngModel)]="newMember" placeholder="Username" aria-label="Username to add" />
+      <button class="btn btn-primary" type="submit">Add to team</button>
+      <p class="field-err add-error" role="alert" *ngIf="addError">{{ addError }}</p>
+    </form>
 
-  <ng-container *ngIf="canManage">
-    <!-- Add member -->
-    <div class="add card">
-      <mat-icon>person_add</mat-icon>
-      <input type="text" [(ngModel)]="newMember" placeholder="Add a member by username…"
-             (keyup.enter)="addMember()" aria-label="Username to add">
-      <button class="btn btn-primary" (click)="addMember()">Add to team</button>
-      <span class="add-error" *ngIf="addError">{{ addError }}</span>
-    </div>
-
-    <!-- Members -->
-    <div class="members card">
-      <div class="m-head mono">
-        <span>MEMBER</span><span>DESIGNATION</span><span>REPORTS TO</span><span>ACTIVE</span><span></span>
+    <section class="members card" aria-label="Team members">
+      <div class="m-head" aria-hidden="true">
+        <span>Member</span><span>Role</span><span>Reports to</span><span class="r">Active</span><span></span>
       </div>
 
       <ng-container *ngFor="let m of members">
-        <div class="m-row">
+        <div class="m-row" [class.open]="expanded === m.username">
           <div class="m-who">
-            <app-avatar [username]="m.username" [name]="m.fullName" [imageUrl]="m.avatarUrl" [size]="34"></app-avatar>
+            <app-avatar [username]="m.username" [name]="m.fullName" [imageUrl]="m.avatarUrl" [size]="36"></app-avatar>
             <div class="m-meta">
               <span class="m-name">{{ m.fullName || m.username }}</span>
-              <span class="m-user mono">&#64;{{ m.username }}</span>
+              <span class="m-user">{{ m.username }}</span>
             </div>
           </div>
 
-          <div class="m-role">
-            <select [value]="m.orgRole" (change)="changeRole(m, $any($event.target).value)">
+          <label class="m-cell">
+            <span class="visually-hidden">Role of {{ m.fullName || m.username }}</span>
+            <select class="in" [value]="m.orgRole" (change)="changeRole(m, $any($event.target).value)">
               <option *ngFor="let r of roles" [value]="r">{{ label(r) }}</option>
             </select>
-          </div>
+          </label>
 
-          <div class="m-manager">
-            <select [value]="m.managerUsername || myUsername"
-                    (change)="changeManager(m, $any($event.target).value)">
-              <option *ngFor="let opt of managerOptions" [value]="opt.username"
-                      [disabled]="opt.username === m.username">{{ opt.label }}</option>
+          <label class="m-cell">
+            <span class="visually-hidden">Manager of {{ m.fullName || m.username }}</span>
+            <select class="in" [value]="m.managerUsername || myUsername" (change)="changeManager(m, $any($event.target).value)">
+              <option *ngFor="let opt of managerOptions" [value]="opt.username" [disabled]="opt.username === m.username">{{ opt.label }}</option>
             </select>
-          </div>
+          </label>
 
-          <div class="m-active mono">{{ m.activeTasks }}</div>
+          <span class="m-active num r" [title]="m.activeTasks + ' active tasks'">{{ m.activeTasks }}</span>
 
-          <div class="m-actions">
-            <button class="btn btn-ghost" (click)="toggleTasks(m)">
-              {{ expanded === m.username ? 'Hide' : 'View tasks' }}
-            </button>
-          </div>
+          <button class="btn btn-quiet btn-sm m-toggle" type="button" (click)="toggleTasks(m)" [attr.aria-expanded]="expanded === m.username">
+            Tasks<mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
+          </button>
         </div>
 
-        <!-- Expanded tasks -->
         <div class="m-tasks" *ngIf="expanded === m.username">
-          <div class="mt-loading mono" *ngIf="tasksLoading">Loading…</div>
-          <div class="mt-empty mono" *ngIf="!tasksLoading && memberTasks.length === 0">No tasks assigned.</div>
-          <div class="mt-row" *ngFor="let t of memberTasks">
-            <span class="chip s-{{ t.status | lowercase }}"><span class="dot"></span>{{ t.status }}</span>
+          <div class="skeleton mt-skel" *ngIf="tasksLoading"></div>
+          <p class="mt-empty" *ngIf="!tasksLoading && memberTasks.length === 0">No tasks assigned</p>
+          <a class="mt-row" *ngFor="let t of memberTasks" [routerLink]="['/app/tasks', t.id]">
+            <span class="chip s-{{ t.status | lowercase }}"><span class="dot"></span>{{ t.status | label }}</span>
             <span class="mt-title">{{ t.title }}</span>
-            <span class="chip p-{{ t.priority | lowercase }}">{{ t.priority }}</span>
-            <span class="mt-due mono">{{ t.dueDate || '—' }}</span>
-          </div>
+            <span class="chip p-{{ t.priority | lowercase }}">{{ t.priority | label }}</span>
+            <span class="mt-due num">{{ t.dueDate ? (t.dueDate | date: 'd MMM') : 'No date' }}</span>
+          </a>
         </div>
       </ng-container>
 
-      <div class="m-empty" *ngIf="members.length === 0">
-        <mat-icon>groups</mat-icon>
-        <p>No team members yet. Add someone by username above.</p>
+      <div class="empty" *ngIf="members.length === 0">
+        <mat-icon aria-hidden="true">groups</mat-icon>
+        <h3>No one on your team yet</h3>
+        <p class="muted">Add someone by username above.</p>
       </div>
-    </div>
+    </section>
   </ng-container>
-
-  <div class="loading mono" *ngIf="loading">Loading team…</div>
 </div>

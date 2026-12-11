@@ -1,106 +1,243 @@
+/* Sign-in: the artwork on one side, the actions low on the other so a thumb reaches them. */
 .auth {
-  position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 480px);
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+.auth-art {
+  position: sticky;
+  top: var(--sp-4);
+  height: calc(100dvh - var(--sp-8));
+}
+.auth-col {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  overflow: hidden;
-  background: var(--bg);
+  flex-direction: column;
+  min-height: calc(100dvh - var(--sp-8));
+  padding: var(--sp-2) var(--sp-6) 0;
 }
-
-.auth-grid {
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 46px 46px;
-  mask-image: radial-gradient(circle at 50% 45%, black, transparent 75%);
-}
-.auth-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 720px;
-  height: 720px;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle, var(--accent-glow), transparent 60%);
-  filter: blur(50px);
-  opacity: 0.7;
-  pointer-events: none;
-}
-
 .auth-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 28px;
-  z-index: 2;
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: var(--text);
-  font-size: 15px;
-}
-.brand-mark { color: var(--accent); }
-
-.auth-card {
-  position: relative;
-  z-index: 2;
-  width: 400px;
-  max-width: 100%;
-  padding: 40px 36px;
-  animation: fade-up var(--dur-3) var(--ease) both;
-}
-.eyebrow {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 0.28em;
-  color: var(--accent);
-  margin-bottom: 14px;
-}
-.auth-title {
-  font-size: 30px;
-  letter-spacing: -0.03em;
-  color: var(--text);
-}
-.auth-sub {
-  color: var(--text-muted);
-  margin: 8px 0 28px;
-  font-size: 14px;
-}
-form {
+/* Everything that matters sits in the lower half. */
+.auth-body {
+  margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-6);
+  padding-bottom: var(--sp-8);
 }
-.form-error {
-  color: var(--prio-high);
-  font-size: 13px;
-  margin: 2px 0 10px;
+.auth-title {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1.05;
+  animation: title-rise var(--duration-slow) var(--ease-standard) both;
+}
+/* A hand-painted stroke under the name, revealed left to right. */
+.brushed {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+.brushed::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -4%;
+  right: -6%;
+  bottom: 0.02em;
+  height: 0.36em;
+  background: var(--pop);
+  opacity: 0.55;
+  -webkit-mask: var(--brush) center / 100% 100% no-repeat;
+  mask: var(--brush) center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  animation: brush-in 760ms var(--ease-standard) 420ms forwards;
+}
+
+.auth-choices,
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.auth-provider {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  height: 52px;
+  padding: 0 var(--sp-4);
+  background: var(--glass-strong);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+}
+.auth-choices > * {
+  animation: pop-in 460ms var(--ease-overshoot) both;
+}
+.auth-choices > :nth-child(2) { animation-delay: 60ms; }
+.auth-choices > :nth-child(3) { animation-delay: 110ms; }
+.auth-choices > :nth-child(4) { animation-delay: 150ms; }
+.provider-logo,
+.auth-provider mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  flex: none;
+}
+.auth-apple {
+  background: var(--text);
+  color: var(--bg);
+  border-color: transparent;
+}
+.auth-apple:hover {
+  background: var(--text);
+  color: var(--bg);
+  opacity: 0.92;
+}
+/* The username button and its form share one name, so the button grows into the form. */
+.auth-username,
+.auth-form {
+  view-transition-name: auth-username;
+}
+.last-badge {
+  margin-left: auto;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--t-xs);
+  font-weight: 500;
+}
+.auth-apple .last-badge {
+  background: color-mix(in oklab, var(--bg) 18%, transparent);
+  color: var(--bg);
+}
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--text-faint);
+  font-size: var(--t-sm);
+}
+.auth-or::before,
+.auth-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.auth-form {
+  padding: var(--sp-5);
+  gap: var(--sp-4);
+}
+.auth-form-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 500;
+}
+.auth-form-head mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+.in {
+  height: 44px;
 }
 .auth-submit {
   width: 100%;
-  height: 44px;
-  margin-top: 6px;
 }
-.auth-alt {
-  text-align: center;
-  margin-top: 22px;
-  font-size: 14px;
-  color: var(--text-muted);
+.auth-submit .swap {
+  width: auto;
+  height: auto;
+}
+.auth-submit .swap .b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
 }
 .auth-hint {
-  text-align: center;
-  margin-top: 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--text-faint);
 }
+.auth-back {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.auth-alt {
+  color: var(--text-muted);
+  font-size: var(--t-sm);
+}
+.auth-legal {
+  padding: var(--sp-4) 0 var(--sp-4);
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: var(--t-xs);
+}
+.auth-legal a,
+.auth-alt a {
+  color: var(--text);
+}
+
+@keyframes title-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(6px);
+  }
+}
+@keyframes brush-in {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Phones: the artwork becomes a band at the top, the actions stay in thumb reach. */
+@media (max-width: 860px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: var(--sp-3);
+  }
+  .auth-art {
+    position: relative;
+    top: 0;
+    height: 34dvh;
+    min-height: 220px;
+  }
+  .auth-col {
+    min-height: calc(66dvh - var(--sp-6));
+    padding: var(--sp-4) var(--sp-2) 0;
+  }
+  .auth-top {
+    display: none;
+  }
+  .auth-body {
+    padding-bottom: var(--sp-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-title,
+  .auth-choices > * {
+    animation: none;
+  }
+  .brushed::after {
+    animation: none;
+    clip-path: none;
+  }
+}
+
+.g-blue { fill: var(--brand-google-blue); }
+.g-green { fill: var(--brand-google-green); }
+.g-yellow { fill: var(--brand-google-yellow); }
+.g-red { fill: var(--brand-google-red); }

@@ -1,66 +1,71 @@
-<div class="dialog-header">
-  <h2 mat-dialog-title class="header">Create Task</h2>
-  <button type="button" class="close-btn" (click)="cancel()" aria-label="Close">
-    <mat-icon>close</mat-icon>
+<header class="dlg-head">
+  <h2 mat-dialog-title class="dlg-title">New task</h2>
+  <button type="button" class="btn btn-quiet btn-icon" (click)="cancel()" aria-label="Close">
+    <mat-icon aria-hidden="true">close</mat-icon>
   </button>
-</div>
-<mat-dialog-content class="content">
-  <form [formGroup]="taskForm" (ngSubmit)="submit()" novalidate>
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Title</mat-label>
-      <input matInput formControlName="title" placeholder="Enter task title" required>
-      <mat-error *ngIf="taskForm.controls['title'].hasError('required')">Title is required.</mat-error>
-      <mat-error *ngIf="taskForm.controls['title'].hasError('maxlength')">Title cannot exceed 100 characters.</mat-error>
-    </mat-form-field>
+</header>
 
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Description</mat-label>
-      <textarea matInput formControlName="description" placeholder="Enter task description" required></textarea>
-      <mat-error *ngIf="taskForm.controls['description'].hasError('required')">Description is required.</mat-error>
-      <mat-error *ngIf="taskForm.controls['description'].hasError('maxlength')">Description cannot exceed 1000 characters.</mat-error>
-    </mat-form-field>
+<mat-dialog-content class="dlg-body">
+  <form id="create-task" [formGroup]="taskForm" (ngSubmit)="submit()" novalidate>
+    <label class="field">
+      <span>Title</span>
+      <input class="in" formControlName="title" placeholder="What needs doing" cdkFocusInitial
+        [attr.aria-invalid]="taskForm.controls['title'].invalid && taskForm.controls['title'].touched" />
+      <small class="field-err" *ngIf="taskForm.controls['title'].touched && taskForm.controls['title'].hasError('required')">Title is required</small>
+      <small class="field-err" *ngIf="taskForm.controls['title'].hasError('maxlength')">At most 100 characters</small>
+    </label>
 
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Status</mat-label>
-      <mat-select formControlName="status" required>
-        <mat-option *ngFor="let status of statuses" [value]="status">{{ status }}</mat-option>
-      </mat-select>
-      <mat-error *ngIf="taskForm.controls['status'].hasError('required')">Status is required.</mat-error>
-    </mat-form-field>
+    <label class="field">
+      <span>Description</span>
+      <textarea class="in area" rows="3" formControlName="description" placeholder="What done looks like"
+        [attr.aria-invalid]="taskForm.controls['description'].invalid && taskForm.controls['description'].touched"></textarea>
+      <small class="field-err" *ngIf="taskForm.controls['description'].touched && taskForm.controls['description'].hasError('required')">Description is required</small>
+      <small class="field-err" *ngIf="taskForm.controls['description'].hasError('maxlength')">At most 1000 characters</small>
+    </label>
 
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Priority</mat-label>
-      <mat-select formControlName="priority" required>
-        <mat-option *ngFor="let priority of priorities" [value]="priority">{{ priority }}</mat-option>
-      </mat-select>
-      <mat-error *ngIf="taskForm.controls['priority'].hasError('required')">Priority is required.</mat-error>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Due Date</mat-label>
-      <input matInput [matDatepicker]="picker" formControlName="dueDate" placeholder="Select due date" required>
-      <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+    <div class="field">
+      <span>Due date</span>
+      <div class="in-with-btn">
+        <input class="in" [matDatepicker]="picker" formControlName="dueDate" placeholder="DD/MM/YYYY" aria-label="Due date"
+          [attr.aria-invalid]="taskForm.controls['dueDate'].invalid && taskForm.controls['dueDate'].touched" />
+        <mat-datepicker-toggle [for]="picker"></mat-datepicker-toggle>
+      </div>
       <mat-datepicker #picker></mat-datepicker>
-      <mat-error *ngIf="taskForm.controls['dueDate'].hasError('required')">Due date is required.</mat-error>
-      <mat-error *ngIf="taskForm.controls['dueDate'].hasError('invalidDate')">Due date must be in the future.</mat-error>
-    </mat-form-field>
+      <small class="field-err" *ngIf="taskForm.controls['dueDate'].touched && taskForm.controls['dueDate'].hasError('required')">Due date is required</small>
+      <small class="field-err" *ngIf="taskForm.controls['dueDate'].hasError('invalidDate')">Pick a date in the future</small>
+    </div>
 
-    <!-- Assignee (managers/leads only) -->
-    <mat-form-field appearance="outline" class="form-field" *ngIf="reports.length">
-      <mat-label>Assign to</mat-label>
-      <mat-select formControlName="assigneeUsername">
-        <mat-option [value]="null">Me</mat-option>
-        <mat-option *ngFor="let r of reports" [value]="r.username">
-          {{ r.fullName || r.username }}
-        </mat-option>
-      </mat-select>
-    </mat-form-field>
+    <div class="row-2">
+      <div class="field">
+        <span id="new-priority">Priority</span>
+        <div class="seg full" role="radiogroup" aria-labelledby="new-priority">
+          <button type="button" role="radio" *ngFor="let p of priorities"
+            [class.active]="taskForm.value.priority === p" [attr.aria-checked]="taskForm.value.priority === p"
+            (click)="setField('priority', p)">{{ p | label }}</button>
+        </div>
+      </div>
+      <div class="field">
+        <span id="new-status">Status</span>
+        <div class="seg full" role="radiogroup" aria-labelledby="new-status">
+          <button type="button" role="radio" *ngFor="let s of statuses"
+            [class.active]="taskForm.value.status === s" [attr.aria-checked]="taskForm.value.status === s"
+            (click)="setField('status', s)">{{ s | label }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Managers and leads only -->
+    <label class="field" *ngIf="reports.length">
+      <span>Assign to</span>
+      <select class="in" formControlName="assigneeUsername">
+        <option [ngValue]="null">Me</option>
+        <option *ngFor="let r of reports" [ngValue]="r.username">{{ r.fullName || r.username }}</option>
+      </select>
+    </label>
   </form>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end" class="footer">
-  <button class="btn btn-ghost" type="button" (click)="cancel()">Cancel</button>
-  <button class="btn btn-primary" type="button" [disabled]="taskForm.invalid" (click)="submit()">
-    Create task
-  </button>
-</mat-dialog-actions>
+<footer class="dlg-foot">
+  <button class="btn btn-quiet" type="button" (click)="cancel()">Cancel<span class="kbd">esc</span></button>
+  <button class="btn btn-primary" type="submit" form="create-task">Create task</button>
+</footer>

@@ -1,83 +1,131 @@
-<div class="dash" *ngIf="dashboard">
-  <a class="back mono no-print" [routerLink]="['/app/clients', dashboard.clientId]">
-    <mat-icon>arrow_back</mat-icon> {{ dashboard.clientName }}
+<div class="page" *ngIf="dashboard; else loadingTpl">
+  <a class="btn btn-quiet back no-print" [routerLink]="['/app/clients', dashboard.clientId]">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>{{ dashboard.clientName }}
   </a>
 
-  <div class="d-head">
+  <header class="page-head d-head" [style.--brand]="dashboard.brandColor || null">
     <div>
-      <span class="eyebrow mono">{{ dashboard.clientName }} · {{ dashboard.template }}</span>
-      <h1>{{ dashboard.name }}</h1>
+      <p class="d-client"><span class="d-swatch" aria-hidden="true"></span>{{ dashboard.clientName }}, {{ dashboard.template | label }}</p>
+      <h1 class="page-title">{{ dashboard.name }}</h1>
     </div>
-    <div class="d-actions no-print">
-      <div class="range">
-        <button *ngFor="let r of ranges" [class.active]="rangeDays === r.days" (click)="setRange(r.days)">
+    <div class="page-actions no-print">
+      <div class="seg" role="group" aria-label="Date range">
+        <button type="button" *ngFor="let r of ranges" [class.active]="rangeDays === r.days" [attr.aria-pressed]="rangeDays === r.days" (click)="setRange(r.days)">
           {{ r.label }}
         </button>
       </div>
-      <button class="btn" (click)="exportPdf()"><mat-icon>picture_as_pdf</mat-icon> PDF</button>
-      <button class="btn" (click)="showSchedule = !showSchedule"><mat-icon>schedule</mat-icon> Schedule</button>
-      <button class="btn" (click)="adding = !adding"><mat-icon>add</mat-icon> Widget</button>
-      <button class="btn btn-ghost icon" (click)="deleteDashboard()" aria-label="Delete dashboard"><mat-icon>delete_outline</mat-icon></button>
+      <button class="btn add-morph" *ngIf="!adding" (click)="setAdding(true)"><mat-icon aria-hidden="true">add</mat-icon>Widget</button>
+      <button class="btn btn-quiet btn-icon" [matMenuTriggerFor]="more" aria-label="More actions" title="More actions">
+        <mat-icon aria-hidden="true">more_horiz</mat-icon>
+      </button>
+      <mat-menu #more="matMenu" xPosition="before">
+        <button mat-menu-item (click)="exportPdf()"><mat-icon>picture_as_pdf</mat-icon><span>Export PDF</span></button>
+        <button mat-menu-item class="danger-item" (click)="deleteDashboard()"><mat-icon>delete</mat-icon><span>Delete dashboard</span></button>
+      </mat-menu>
     </div>
-  </div>
+  </header>
 
-  <!-- Schedule report -->
-  <div class="schedule card no-print" *ngIf="showSchedule">
-    <div class="sched-row">
-      <mat-icon>mark_email_read</mat-icon>
-      <select class="in" [(ngModel)]="scheduleFreq" aria-label="Frequency">
-        <option *ngFor="let f of frequencies" [value]="f">{{ f }}</option>
-      </select>
-      <input class="in" type="email" [(ngModel)]="scheduleRecipient" placeholder="client@email.com" aria-label="Recipient">
-      <button class="btn btn-primary" (click)="saveSchedule()">Save</button>
-      <button class="btn" (click)="sendNow()">Send now</button>
-      <span class="sched-msg mono" *ngIf="scheduleMsg">{{ scheduleMsg }}</span>
-    </div>
-    <p class="sched-hint">Scheduled emails require SMTP configured on the server; "Send now" reports the result.</p>
-  </div>
-
-  <!-- Share bar -->
-  <div class="share card no-print">
-    <label class="switch">
-      <input type="checkbox" [checked]="dashboard.shareEnabled" (change)="toggleShare()">
-      <span class="track"><span class="thumb"></span></span>
-      <span class="switch-label">{{ dashboard.shareEnabled ? 'Client link is live' : 'Share with client' }}</span>
+  <!-- Add widget: the button, grown into a form -->
+  <form class="add-widget card add-morph no-print" *ngIf="adding" (ngSubmit)="addWidget()" (keydown.escape)="setAdding(false)">
+    <label class="field">
+      <span>Title</span>
+      <input class="in" name="title" [(ngModel)]="newWidget.title" placeholder="Sessions this month" />
     </label>
-    <div class="share-url" *ngIf="dashboard.shareEnabled && shareUrl">
-      <span class="url mono">{{ shareUrl }}</span>
-      <button class="btn btn-ghost" (click)="copyShare()">{{ copied ? 'Copied!' : 'Copy' }}</button>
-      <a class="btn btn-ghost" [href]="shareUrl" target="_blank" rel="noopener">Open</a>
+    <label class="field">
+      <span>Shows</span>
+      <select class="in" name="type" [(ngModel)]="newWidget.type">
+        <option *ngFor="let t of widgetTypes" [value]="t">{{ t | label }}</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Metric</span>
+      <select class="in" name="metric" [(ngModel)]="newWidget.metricKey">
+        <option *ngFor="let k of metricKeys" [value]="k">{{ metricLabel(k) }}</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Combine by</span>
+      <select class="in" name="agg" [(ngModel)]="newWidget.aggregation">
+        <option value="SUM">Sum</option>
+        <option value="AVG">Average</option>
+        <option value="LAST">Latest</option>
+      </select>
+    </label>
+    <div class="aw-actions">
+      <button class="btn btn-quiet" type="button" (click)="setAdding(false)">Cancel</button>
+      <button class="btn btn-primary" type="submit">Add widget</button>
     </div>
-  </div>
+  </form>
 
-  <!-- Add widget -->
-  <div class="add-widget card no-print" *ngIf="adding">
-    <select class="in" [(ngModel)]="newWidget.type" aria-label="Widget type">
-      <option *ngFor="let t of widgetTypes" [value]="t">{{ t }}</option>
-    </select>
-    <input class="in" [(ngModel)]="newWidget.title" placeholder="Widget title" aria-label="Widget title">
-    <select class="in" [(ngModel)]="newWidget.metricKey" aria-label="Metric">
-      <option *ngFor="let k of metricKeys" [value]="k">{{ k }}</option>
-    </select>
-    <select class="in" [(ngModel)]="newWidget.aggregation" aria-label="Aggregation">
-      <option value="SUM">Sum</option>
-      <option value="AVG">Average</option>
-      <option value="LAST">Latest</option>
-    </select>
-    <button class="btn btn-primary" (click)="addWidget()">Add</button>
-  </div>
+  <!-- Sharing and sending: what the client sees -->
+  <section class="share card no-print">
+    <div class="share-row">
+      <label class="switch">
+        <input type="checkbox" [checked]="dashboard.shareEnabled" (change)="toggleShare($event)" />
+        <span class="track"><span class="thumb"></span></span>
+        <span class="switch-label">{{ dashboard.shareEnabled ? 'Client link is live' : 'Share with client' }}</span>
+      </label>
+      <div class="share-url pop-in" *ngIf="dashboard.shareEnabled && shareUrl">
+        <code class="url mono">{{ shareUrl }}</code>
+        <button class="btn btn-icon" type="button" (click)="copyShare()" [attr.aria-label]="copied ? 'Copied' : 'Copy link'" [title]="copied ? 'Copied' : 'Copy link'">
+          <span class="swap">
+            <mat-icon class="a" [class.is-off]="copied" aria-hidden="true">content_copy</mat-icon>
+            <mat-icon class="b" [class.is-off]="!(copied)" aria-hidden="true">check</mat-icon>
+          </span>
+        </button>
+        <a class="btn btn-icon" [href]="shareUrl" target="_blank" rel="noopener" aria-label="Open the client view" title="Open the client view">
+          <mat-icon aria-hidden="true">open_in_new</mat-icon>
+        </a>
+      </div>
+    </div>
+
+    <details class="fold" [open]="showSchedule" (toggle)="showSchedule = $any($event.target).open">
+      <summary>
+        <mat-icon aria-hidden="true">schedule_send</mat-icon>Email this report
+        <span class="fold-meta" *ngIf="dashboard.scheduleFrequency && dashboard.scheduleFrequency !== 'NONE'">{{ dashboard.scheduleFrequency | label }}</span>
+        <mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
+      </summary>
+      <div class="fold-body sched">
+        <label class="field">
+          <span>How often</span>
+          <select class="in" [(ngModel)]="scheduleFreq">
+            <option *ngFor="let f of frequencies" [value]="f">{{ f | label }}</option>
+          </select>
+        </label>
+        <label class="field sched-to">
+          <span>To</span>
+          <input class="in" type="email" [(ngModel)]="scheduleRecipient" placeholder="client@example.com" />
+        </label>
+        <div class="sched-actions">
+          <button class="btn" type="button" (click)="saveSchedule()">Save schedule</button>
+          <button class="btn btn-primary" type="button" (click)="sendNow()" [disabled]="sending">
+            <app-send-icon [flying]="sending"></app-send-icon>{{ sending ? 'Sending' : 'Send now' }}
+          </button>
+        </div>
+        <p class="sched-hint">Scheduled emails need SMTP set up on the server. Send now reports what happened.</p>
+      </div>
+    </details>
+  </section>
 
   <!-- Widgets -->
+  <div class="widgets" *ngIf="loading">
+    <div class="w-slot span-1" *ngFor="let i of [1, 2, 3, 4]"><div class="skeleton w-skel"></div></div>
+  </div>
   <div class="widgets" *ngIf="!loading">
-    <div class="w-slot" *ngFor="let w of dashboard.widgets" [ngClass]="widgetClass(w)">
-      <app-widget-card [widget]="w" [points]="points" [accent]="dashboard.brandColor || ''"
-                       (remove)="removeWidget(w)"></app-widget-card>
+    <div class="w-slot" *ngFor="let w of dashboard.widgets; let i = index" [ngClass]="widgetClass(w)" [style.--i]="i">
+      <app-widget-card [widget]="w" [points]="points" [accent]="dashboard.brandColor || ''" (remove)="removeWidget(w)"></app-widget-card>
     </div>
-    <div class="w-empty" *ngIf="dashboard.widgets.length === 0">
-      <mat-icon>bar_chart</mat-icon>
-      <p>No widgets yet. Add one, or add data on the client's Data tab.</p>
+    <div class="empty w-empty" *ngIf="dashboard.widgets.length === 0">
+      <mat-icon aria-hidden="true">bar_chart</mat-icon>
+      <h3>No widgets yet</h3>
+      <p class="muted">Add one above, or add data on the client's Data tab.</p>
     </div>
   </div>
-
-  <div class="loading mono" *ngIf="loading">Loading dashboard…</div>
 </div>
+
+<ng-template #loadingTpl>
+  <div class="page">
+    <div class="skeleton" style="height: 64px; width: 50%; border-radius: var(--r-md)"></div>
+    <div class="skeleton" style="height: 320px; border-radius: var(--r-lg)"></div>
+  </div>
+</ng-template>

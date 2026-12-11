@@ -1,50 +1,88 @@
-<div class="clients">
-  <div class="head">
+<div class="page">
+  <header class="page-head">
     <div>
-      <span class="eyebrow mono">CLIENTS</span>
-      <h1>Client accounts</h1>
+      <h1 class="page-title">Clients</h1>
+      <p class="page-sub" *ngIf="!loading && !failed"><span class="num" [countUp]="clients.length"></span> accounts</p>
     </div>
-    <button class="btn btn-primary" (click)="adding = !adding">
-      <mat-icon>add</mat-icon> New client
-    </button>
-  </div>
+    <div class="page-actions">
+      <button class="btn btn-primary add-morph" *ngIf="!adding" (click)="setAdding(true)">
+        <mat-icon aria-hidden="true">add</mat-icon>New client
+      </button>
+    </div>
+  </header>
 
-  <!-- Add client -->
-  <div class="add card" *ngIf="adding">
-    <div class="add-row">
-      <input class="in" type="text" [(ngModel)]="form.name" placeholder="Client name" aria-label="Client name">
-      <input class="in" type="text" [(ngModel)]="form.industry" placeholder="Industry (optional)" aria-label="Industry">
-      <label class="color">
-        <span class="mono">Brand</span>
-        <input type="color" [(ngModel)]="form.brandColor" aria-label="Brand color">
+  <!-- The button, grown into its form -->
+  <form class="add card add-morph" *ngIf="adding" (ngSubmit)="createClient()" (keydown.escape)="setAdding(false)">
+    <h2 class="add-title">New client</h2>
+    <div class="add-grid">
+      <label class="field">
+        <span>Name</span>
+        <input id="client-name" class="in" type="text" name="name" [(ngModel)]="form.name" placeholder="Halden Coffee Roasters" required />
       </label>
-      <button class="btn btn-primary" (click)="createClient()">Create</button>
-      <button class="btn btn-ghost" (click)="adding = false">Cancel</button>
+      <label class="field">
+        <span>Industry <span class="faint">(optional)</span></span>
+        <input class="in" type="text" name="industry" [(ngModel)]="form.industry" placeholder="Hospitality" />
+      </label>
     </div>
+    <div class="field">
+      <span id="brand-label">Brand colour</span>
+      <div class="swatches" role="radiogroup" aria-labelledby="brand-label">
+        <button
+          type="button"
+          class="swatch"
+          role="radio"
+          *ngFor="let c of swatches"
+          [style.--sw]="c"
+          [attr.aria-checked]="form.brandColor === c"
+          [attr.aria-label]="c"
+          [class.on]="form.brandColor === c"
+          (click)="form.brandColor = c"
+        ></button>
+        <label class="swatch custom" title="Custom colour" [style.--sw]="form.brandColor">
+          <mat-icon aria-hidden="true">colorize</mat-icon>
+          <input type="color" name="brandColor" [(ngModel)]="form.brandColor" aria-label="Custom brand colour" />
+        </label>
+      </div>
+    </div>
+    <div class="add-actions">
+      <button class="btn btn-quiet" type="button" (click)="setAdding(false)">Cancel</button>
+      <button class="btn btn-primary" type="submit">Create client</button>
+    </div>
+  </form>
+
+  <div class="grid" *ngIf="loading">
+    <div class="skeleton client-skel" *ngFor="let i of [1, 2, 3]"></div>
   </div>
 
-  <!-- Grid -->
-  <div class="grid" *ngIf="!loading">
-    <article class="client-card card" *ngFor="let c of clients" (click)="open(c)">
+  <div class="grid stage-focus" *ngIf="!loading && clients.length">
+    <article class="client-card stage-item" *ngFor="let c of clients; let i = index" [style.--brand]="c.brandColor || null" [style.--i]="i">
       <div class="cc-top">
-        <span class="cc-avatar" [style.background]="c.brandColor || 'var(--accent)'">{{ initials(c.name) }}</span>
-        <button class="cc-del" (click)="deleteClient(c, $event)" aria-label="Delete client">
-          <mat-icon>delete_outline</mat-icon>
+        <span class="cc-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
+        <button class="cc-del btn btn-quiet btn-icon btn-sm" type="button" (click)="deleteClient(c, $event)" [attr.aria-label]="'Delete ' + c.name">
+          <mat-icon aria-hidden="true">delete</mat-icon>
         </button>
       </div>
-      <h3 class="cc-name">{{ c.name }}</h3>
-      <p class="cc-industry">{{ c.industry || '—' }}</p>
-      <div class="cc-foot mono">
-        <mat-icon>dashboard</mat-icon> {{ c.dashboardCount || 0 }} dashboard{{ c.dashboardCount === 1 ? '' : 's' }}
-      </div>
+      <h3 class="cc-name"><a class="stretched" [routerLink]="['/app/clients', c.id]">{{ c.name }}</a></h3>
+      <p class="cc-industry">{{ c.industry || 'No industry set' }}</p>
+      <p class="cc-foot">
+        <mat-icon aria-hidden="true">dashboard</mat-icon>
+        <span class="num">{{ c.dashboardCount || 0 }}</span> dashboard{{ c.dashboardCount === 1 ? '' : 's' }}
+        <mat-icon class="cc-go" aria-hidden="true">arrow_forward</mat-icon>
+      </p>
     </article>
-
-    <div class="empty" *ngIf="clients.length === 0">
-      <mat-icon>apartment</mat-icon>
-      <p>No clients yet. Add your first client to start building dashboards.</p>
-      <button class="btn btn-primary" (click)="adding = true">Add a client</button>
-    </div>
   </div>
 
-  <div class="loading mono" *ngIf="loading">Loading clients…</div>
+  <div class="empty" *ngIf="failed">
+    <mat-icon aria-hidden="true">cloud_off</mat-icon>
+    <h3>Couldn't load your clients</h3>
+    <p class="muted">The server didn't answer. Check your connection and try again.</p>
+    <button class="btn" type="button" (click)="load()"><mat-icon aria-hidden="true">refresh</mat-icon>Try again</button>
+  </div>
+
+  <div class="empty" *ngIf="!loading && !failed && clients.length === 0 && !adding">
+    <app-hairline figure="trend" label="A client's first report, waiting for data" [playOnce]="true"></app-hairline>
+    <h3>No clients yet</h3>
+    <p class="muted">Add your first client to start building dashboards.</p>
+    <button class="btn btn-primary" (click)="setAdding(true)"><mat-icon aria-hidden="true">add</mat-icon>Add a client</button>
+  </div>
 </div>

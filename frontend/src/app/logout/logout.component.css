@@ -1,22 +1,26 @@
 .logout {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: var(--bg);
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-6);
 }
 .logout-card {
-  width: 380px;
-  max-width: 100%;
-  padding: 32px;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: min(420px, 100%);
+  padding: var(--sp-8);
 }
-.logout-title { font-size: 24px; color: var(--text); }
-.logout-message { color: var(--text-muted); margin: 10px 0 24px; font-size: 14px; }
-.logout-actions { display: flex; gap: 12px; justify-content: center; }
-.btn.danger {
-  border-color: color-mix(in srgb, var(--prio-high) 40%, var(--border-strong));
-  color: var(--prio-high);
+.logout-title {
+  margin-top: var(--sp-4);
+  font-size: var(--t-3xl);
 }
-.btn.danger:hover { background: color-mix(in srgb, var(--prio-high) 12%, transparent); }
+.logout-message {
+  color: var(--text-muted);
+}
+.logout-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
